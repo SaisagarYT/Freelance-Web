@@ -3,63 +3,65 @@
 import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Sparkles, Code2, Play } from "lucide-react";
+import { ArrowUpRight, BookOpen, Code2, Play } from "lucide-react";
 import { GithubIcon, InstagramIcon } from "@/components/Icons";
 import { useSiteModals } from "@/components/SiteModalsProvider";
-import { getFeaturedToolkit, getTotalComponentCount } from "@/data/toolkits";
+import { BRAND } from "@/data/brand";
 
 export default function LinksPage() {
   const { openInquiry } = useSiteModals();
-  const featuredKit = getFeaturedToolkit();
-  const totalComponents = getTotalComponentCount();
 
   const BIO_LINKS = [
     {
-      title: `Sagar UI Toolkits — ${featuredKit.name} ($${featuredKit.price})`,
-      subtitle: `${totalComponents} Animated React Components · Copy-paste TypeScript & Motion`,
-      href: "/ui-kit",
+      title: "Instagram — @sagarsolves",
+      subtitle: "UI Engineering & 60 FPS Motion Reels",
+      href: BRAND.socials.instagram,
+      external: true,
       featured: true,
-      icon: Sparkles,
+      icon: InstagramIcon,
       action: null as null | (() => void),
     },
     {
-      title: "Book a Custom SaaS / Web Project",
-      subtitle: "High-performance Next.js apps & custom design systems",
-      href: "#inquiry",
-      featured: false,
-      icon: Code2,
-      action: () => openInquiry("Full SaaS Frontend"),
-    },
-    {
-      title: "GitHub — Open Source & Projects",
-      subtitle: "github.com/SaisagarYT",
-      href: "https://github.com/SaisagarYT",
-      external: true,
-      icon: GithubIcon,
-      action: null,
-    },
-    {
       title: "YouTube — @Telusu3D",
-      subtitle: "3D X-Ray Simulations & Engineering",
-      href: "https://youtube.com/@Telusu3D",
+      subtitle: "3D X-Ray Simulations & Physics Explainers",
+      href: BRAND.socials.youtube,
       external: true,
+      featured: false,
       icon: Play,
       action: null,
     },
     {
-      title: "Instagram — @sagarsolves",
-      subtitle: "Daily UI Engineering & Motion Reels",
-      href: "https://www.instagram.com/sagarsolves",
+      title: "Medium — @saisagarsylada",
+      subtitle: "Articles on AI workflows, UI motion & automation",
+      href: BRAND.socials.medium,
       external: true,
-      icon: InstagramIcon,
+      featured: false,
+      icon: BookOpen,
       action: null,
+    },
+    {
+      title: "GitHub — Open Source & Builds",
+      subtitle: "github.com/SaisagarYT",
+      href: BRAND.socials.github,
+      external: true,
+      featured: false,
+      icon: GithubIcon,
+      action: null,
+    },
+    {
+      title: "Work With Me",
+      subtitle: "Design engineering sprints, product builds & collabs",
+      href: "#inquiry",
+      external: false,
+      featured: false,
+      icon: Code2,
+      action: () => openInquiry("Full SaaS Frontend"),
     },
   ];
 
   return (
     <main className="min-h-screen bg-[#FCFCFA] text-[#242424] flex flex-col font-sans">
       <div className="flex-1 w-full max-w-[560px] mx-auto px-4 pt-32 pb-16">
-        {/* Profile Header */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -68,20 +70,19 @@ export default function LinksPage() {
         >
           <div className="w-20 h-20 mx-auto rounded-full p-1 bg-[#F4F3EE] border border-[#242424]/10 mb-4 shadow-sm">
             <img
-              src="/images/sagar_brand_avatar.jpg"
-              alt="Sagar Sailada"
+              src={BRAND.avatar}
+              alt={BRAND.name}
               className="w-full h-full rounded-full object-cover"
             />
           </div>
           <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#242424]">
-            Sagar Sailada
+            {BRAND.name}
           </h1>
           <p className="text-sm font-normal text-[#616161] mt-1.5">
-            @sagarsolves · Design Engineering &amp; SaaS
+            {BRAND.handle} · {BRAND.tagline}
           </p>
         </motion.div>
 
-        {/* Link Stack */}
         <div className="flex flex-col gap-3.5">
           {BIO_LINKS.map((item, idx) => {
             const Icon = item.icon;
@@ -163,19 +164,14 @@ export default function LinksPage() {
           })}
         </div>
 
-        {/* Compact Footer Note on Bio Page */}
         <div className="mt-12 pt-6 border-t border-[#242424]/10 flex flex-wrap items-center justify-between gap-4 text-xs text-[#616161]">
-          <span>©{new Date().getFullYear()} @sagarsolves</span>
+          <span>©{new Date().getFullYear()} {BRAND.handle}</span>
           <div className="flex items-center gap-4">
-            <Link href="/" className="hover:text-[#242424]">
-              Website
-            </Link>
-            <Link href="/ui-kit" className="hover:text-[#242424]">
-              Toolkits
-            </Link>
-            <Link href="/license" className="hover:text-[#242424]">
-              License
-            </Link>
+            <Link href="/" className="hover:text-[#242424]">Home</Link>
+            <Link href="/projects" className="hover:text-[#242424]">Projects</Link>
+            <Link href="/content" className="hover:text-[#242424]">Content</Link>
+            <Link href="/writing" className="hover:text-[#242424]">Writing</Link>
+            <Link href="/skills" className="hover:text-[#242424]">Skills</Link>
           </div>
         </div>
       </div>

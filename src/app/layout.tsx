@@ -15,16 +15,17 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sagarsolves.pages.dev"),
-  title: "SAGAR SOLVES — Design Engineering, SaaS & Animated UI Toolkits",
+  title: "sagarsolves — Projects, Content, Writing & Skills",
   description:
-    "Animated React UI toolkits, production Next.js applications, and custom SaaS design systems engineered by @sagarsolves.",
+    "Personal brand hub for Sagar Sailada (@sagarsolves): developed web & AI projects, Instagram reels, YouTube @Telusu3D 3D simulations, Medium articles, and skills.",
   keywords: [
-    "Sagar Solves",
+    "sagarsolves",
+    "Sagar Sailada",
+    "Telusu3D",
     "Design Engineer",
-    "React UI Toolkit",
-    "Framer Motion Components",
     "Next.js",
-    "Tailwind CSS",
+    "Blender 3D",
+    "AI Workflows",
   ],
   alternates: {
     canonical: "/",
@@ -32,24 +33,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "Sagar Solves",
-    title: "SAGAR SOLVES — Design Engineering & Animated UI Toolkits",
+    siteName: "sagarsolves",
+    title: "sagarsolves — Projects, Content, Writing & Skills",
     description:
-      "Animated React UI toolkits, production Next.js applications, and custom SaaS design systems by @sagarsolves.",
+      "Developed projects, Instagram (@sagarsolves), YouTube (@Telusu3D), Medium articles, and design engineering skills.",
     images: [
       {
         url: "/images/og-cover.png",
         width: 1200,
         height: 630,
-        alt: "Sagar Solves — Design Engineering & Animated React Toolkits",
+        alt: "sagarsolves — Projects, Content, Writing & Skills",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SAGAR SOLVES — Design Engineering & Animated UI Toolkits",
+    title: "sagarsolves — Projects, Content, Writing & Skills",
     description:
-      "Copy-paste React + Framer Motion toolkits and custom Next.js engineering by @sagarsolves.",
+      "Developed projects, Instagram (@sagarsolves), YouTube (@Telusu3D), Medium articles, and skills.",
     images: ["/images/og-cover.png"],
   },
   icons: {

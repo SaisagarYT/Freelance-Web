@@ -482,7 +482,7 @@ export function StickyShowcaseCard({
           </div>
 
           <Link
-            href={item.href ?? "/ui-kit"}
+            href={item.href ?? "/projects"}
             className="group h-[56px] w-full rounded-[30px] bg-[#5DC39B] hover:bg-[#52b58e] matte-surface-mint text-[#242424] text-[15px] font-semibold inline-flex items-center justify-center gap-2.5 transition-colors duration-300 shrink-0"
           >
             <KoraRollText>Preview Live</KoraRollText>

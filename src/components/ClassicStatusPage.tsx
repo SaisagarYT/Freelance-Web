@@ -13,9 +13,10 @@ interface ClassicStatusPageProps {
 
 const QUICK_LINKS = [
   { label: "Home", href: "/" },
-  { label: "UI Kit", href: "/ui-kit" },
-  { label: "Links", href: "/links" },
-  { label: "Studio", href: "/studio" },
+  { label: "Projects", href: "/projects" },
+  { label: "Content", href: "/content" },
+  { label: "Writing", href: "/writing" },
+  { label: "Skills", href: "/skills" },
 ];
 
 export function ClassicStatusPage({

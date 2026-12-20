@@ -5,9 +5,19 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { KoraRollText } from "@/components/KoraMotion";
 import { useSiteModals } from "@/components/SiteModalsProvider";
+import { BRAND } from "@/data/brand";
 import { LinkedinIcon, TwitterIcon, GithubIcon, InstagramIcon } from "./Icons";
 
 const KORA_EASE = [0.22, 1, 0.36, 1] as const;
+
+const FOOTER_NAV = [
+  { name: "Home", href: "/" },
+  { name: "Projects", href: "/projects" },
+  { name: "Content", href: "/content" },
+  { name: "Writing", href: "/writing" },
+  { name: "Skills", href: "/skills" },
+  { name: "Links", href: "/links" },
+];
 
 export const Footer: React.FC = () => {
   const { openInquiry } = useSiteModals();
@@ -15,7 +25,7 @@ export const Footer: React.FC = () => {
   return (
     <footer id="contact" className="w-full bg-[#5DC39B] pt-5 px-4 sm:px-6 pb-0 overflow-hidden">
       <div className="max-w-[1400px] mx-auto bg-[#FCFCFA] border border-black/[0.05] matte-surface-light rounded-t-[30px] px-6 sm:px-12 lg:px-16 pt-12 sm:pt-16 pb-0">
-        {/* Top Row: Contact & Founder */}
+        {/* Top Row */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -25,81 +35,63 @@ export const Footer: React.FC = () => {
         >
           <div className="md:col-span-6 space-y-4">
             <h3 className="text-[28px] sm:text-[36px] font-normal tracking-[-0.03em] leading-[1.15] text-[#242424]">
-              Ready to ship
+              Let&apos;s build something
               <br />
-              faster?
+              worth watching.
             </h3>
             <p className="text-[14px] text-[#616161] max-w-sm">
-              Explore our animated UI toolkits or book a dedicated engineering sprint with Sagar.
+              Open for design engineering collaborations, product builds, and technical content partnerships.
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-3">
-              <Link
-                href="/ui-kit"
-                className="group h-[52px] px-7 rounded-[40px] bg-[#5DC39B] hover:bg-[#52b58e] matte-surface-mint text-[#242424] inline-flex items-center gap-3 text-[15px] font-semibold transition-all duration-200 active:scale-95"
-              >
-                <KoraRollText>Explore Toolkits</KoraRollText>
-                <span className="w-2 h-2 rounded-full bg-[#242424] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-125" />
-              </Link>
               <button
                 type="button"
                 onClick={() => openInquiry("Full SaaS Frontend")}
-                className="h-[52px] px-6 rounded-[40px] bg-[#F4F3EE] hover:bg-[#EAE8E0] text-[#242424] text-[14px] font-medium transition-colors cursor-pointer"
+                className="group h-[52px] px-7 rounded-[40px] bg-[#5DC39B] hover:bg-[#52b58e] matte-surface-mint text-[#242424] inline-flex items-center gap-3 text-[15px] font-semibold transition-all duration-200 active:scale-95 cursor-pointer"
               >
-                Start a Project
+                <KoraRollText>Say Hello</KoraRollText>
+                <span className="w-2 h-2 rounded-full bg-[#242424] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-125" />
               </button>
+              <Link
+                href="/projects"
+                className="h-[52px] px-6 rounded-[40px] bg-[#F4F3EE] hover:bg-[#EAE8E0] text-[#242424] text-[14px] font-medium inline-flex items-center transition-colors"
+              >
+                View Projects
+              </Link>
             </div>
           </div>
 
           <div className="md:col-span-6 flex flex-col justify-between space-y-6">
             <div className="flex items-center gap-3">
               <img
-                src="/images/sagar_brand_avatar.jpg"
-                alt="Sagar Sailada"
+                src={BRAND.avatar}
+                alt={BRAND.name}
                 className="w-11 h-11 rounded-full object-cover border border-black/10"
               />
               <div>
-                <div className="text-[14px] font-medium text-[#242424]">Sagar Sailada</div>
-                <div className="text-[12px] text-[#616161]">Founder, @sagarsolves</div>
+                <div className="text-[14px] font-medium text-[#242424]">{BRAND.name}</div>
+                <div className="text-[12px] text-[#616161]">{BRAND.handle} · Builder &amp; Creator</div>
               </div>
             </div>
 
             <div className="space-y-1">
               <a
-                href="mailto:saisagarsylada@gmail.com"
+                href={`mailto:${BRAND.email}`}
                 className="inline-flex items-center gap-2 text-[19px] sm:text-[24px] font-normal tracking-tight text-[#242424] hover:text-[#1E7B5A] transition-colors break-all"
               >
-                saisagarsylada@gmail.com
+                {BRAND.email}
               </a>
             </div>
           </div>
         </motion.div>
 
-        {/* Middle Row: Socials, Legal, Navigation */}
+        {/* Middle Row: Socials & Navigation */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 py-10">
           <div className="md:col-span-6 space-y-6">
             <div>
               <div className="text-[12px] text-[#616161] mb-3">Socials</div>
               <div className="flex items-center gap-4 text-[#242424]">
                 <a
-                  href="https://x.com/Sagar_Sylada"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="X"
-                  className="hover:text-[#1E7B5A] transition-colors"
-                >
-                  <TwitterIcon className="w-4 h-4 fill-current" />
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/sai-sagar-a1a9a256"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="LinkedIn"
-                  className="hover:text-[#1E7B5A] transition-colors"
-                >
-                  <LinkedinIcon className="w-4 h-4 fill-current" />
-                </a>
-                <a
-                  href="https://www.instagram.com/sagarsolves"
+                  href={BRAND.socials.instagram}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Instagram"
@@ -108,7 +100,25 @@ export const Footer: React.FC = () => {
                   <InstagramIcon className="w-4 h-4" />
                 </a>
                 <a
-                  href="https://github.com/SaisagarYT"
+                  href={BRAND.socials.youtube}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="YouTube @Telusu3D"
+                  className="text-xs font-semibold hover:text-[#1E7B5A] transition-colors"
+                >
+                  YT
+                </a>
+                <a
+                  href={BRAND.socials.medium}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Medium"
+                  className="text-xs font-semibold hover:text-[#1E7B5A] transition-colors"
+                >
+                  Medium
+                </a>
+                <a
+                  href={BRAND.socials.github}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="GitHub"
@@ -116,64 +126,51 @@ export const Footer: React.FC = () => {
                 >
                   <GithubIcon className="w-4 h-4" />
                 </a>
+                <a
+                  href={BRAND.socials.x}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="X"
+                  className="hover:text-[#1E7B5A] transition-colors"
+                >
+                  <TwitterIcon className="w-4 h-4 fill-current" />
+                </a>
+                <a
+                  href={BRAND.socials.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="LinkedIn"
+                  className="hover:text-[#1E7B5A] transition-colors"
+                >
+                  <LinkedinIcon className="w-4 h-4 fill-current" />
+                </a>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-[12px] text-[#616161]">
-              <span>©{new Date().getFullYear()} Sagar Solves</span>
-              <Link href="/license" className="hover:text-[#242424] transition-colors">
-                UI Kit License
-              </Link>
-              <Link href="/refund" className="hover:text-[#242424] transition-colors">
-                14-Day Refund
-              </Link>
+            <div className="text-[12px] text-[#616161]">
+              ©{new Date().getFullYear()} {BRAND.handle} · All rights reserved.
             </div>
           </div>
 
           <div className="md:col-span-6">
-            <div className="text-[12px] text-[#616161] mb-3">Navigation</div>
-            <ul className="space-y-2 text-[18px] font-normal text-[#242424]">
-              <li>
-                <Link
-                  href="/"
-                  className="group inline-flex items-center gap-2 hover:text-[#1E7B5A] transition-colors"
-                >
-                  <span>•</span>
-                  <KoraRollText>Home</KoraRollText>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/ui-kit"
-                  className="group inline-flex items-center gap-2 hover:text-[#1E7B5A] transition-colors"
-                >
-                  <span>•</span>
-                  <KoraRollText>Toolkits</KoraRollText>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/work"
-                  className="group inline-flex items-center gap-2 hover:text-[#1E7B5A] transition-colors"
-                >
-                  <span>•</span>
-                  <KoraRollText>Work</KoraRollText>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/links"
-                  className="group inline-flex items-center gap-2 hover:text-[#1E7B5A] transition-colors"
-                >
-                  <span>•</span>
-                  <KoraRollText>Links</KoraRollText>
-                </Link>
-              </li>
+            <div className="text-[12px] text-[#616161] mb-3">Explore</div>
+            <ul className="grid grid-cols-2 gap-y-2 gap-x-6 text-[17px] font-normal text-[#242424] max-w-sm">
+              {FOOTER_NAV.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="group inline-flex items-center gap-2 hover:text-[#1E7B5A] transition-colors"
+                  >
+                    <span>•</span>
+                    <KoraRollText>{item.name}</KoraRollText>
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        {/* Bottom Oversized Mint Wordmark (Exact Kora Signature) */}
+        {/* Bottom Oversized Mint Wordmark */}
         <div className="w-full overflow-hidden select-none pt-4 -mb-3 sm:-mb-6">
           <motion.div
             initial={{ opacity: 0, y: "45%" }}
