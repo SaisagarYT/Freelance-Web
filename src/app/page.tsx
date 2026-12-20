@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -69,10 +69,25 @@ function DarkVisualStage({
   );
 }
 
+const HERO_ROTATING_LINES = [
+  { prefix: "I build", highlight: "web products." },
+  { prefix: "I craft", highlight: "UI motion reels." },
+  { prefix: "I create", highlight: "3D simulations." },
+  { prefix: "I write on", highlight: "AI & engineering." },
+];
+
 export default function Home() {
   const [connectTab, setConnectTab] = useState<"build" | "content" | "follow">("build");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [heroLineIdx, setHeroLineIdx] = useState(0);
   const { openInquiry } = useSiteModals();
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroLineIdx((prev) => (prev + 1) % HERO_ROTATING_LINES.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const SHOWCASE_ITEMS: ShowcaseItem[] = [
     {
@@ -288,26 +303,30 @@ export default function Home() {
         bgImage={HERO_BG}
         statementText="Code, motion, 3D storytelling, and writing — all built under one roof."
         heroChildren={
-          <div className="w-full h-full max-w-[1400px] mx-auto px-5 sm:px-10 lg:px-12 pt-28 sm:pt-32 pb-8 sm:pb-12 flex flex-col justify-between">
+          <div className="w-full h-full max-w-[1400px] mx-auto flex flex-col justify-between pb-3 sm:pb-5">
             {/* Hero Main Content */}
-            <div className="max-w-3xl my-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#242424]/70 backdrop-blur-md border border-white/15 text-[11px] font-medium tracking-[0.14em] uppercase text-[#5DC39B] mb-6">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#5DC39B]" />
-                {BRAND.handle} · Creator &amp; Builder
+            <div className="max-w-4xl my-auto">
+              <div className="min-h-[120px] sm:min-h-[168px] lg:min-h-[196px] flex items-center">
+                <AnimatePresence mode="wait">
+                  <motion.h1
+                    key={heroLineIdx}
+                    initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -20, filter: "blur(6px)" }}
+                    transition={{ duration: 0.45, ease: KORA_EASE }}
+                    className="text-[clamp(2.8rem,6.6vw,5.6rem)] font-bold tracking-[-0.045em] leading-[1.03] text-[#FFFFFA] drop-shadow-[0_6px_30px_rgba(0,0,0,0.4)]"
+                  >
+                    {HERO_ROTATING_LINES[heroLineIdx].prefix}
+                    <br />
+                    <span className="text-[#5DC39B]">
+                      {HERO_ROTATING_LINES[heroLineIdx].highlight}
+                    </span>
+                  </motion.h1>
+                </AnimatePresence>
               </div>
 
-              <h1 className="text-[clamp(2.8rem,6.6vw,5.6rem)] font-bold tracking-[-0.045em] leading-[1.01] text-[#FFFFFA] drop-shadow-[0_6px_30px_rgba(0,0,0,0.4)]">
-                Building products,
-                <br />
-                stories <span className="text-[#5DC39B]">&amp; systems.</span>
-              </h1>
-
-              <p className="mt-5 text-[16px] sm:text-[18px] leading-[1.6] text-[#FCFCFA]/90 max-w-xl drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
-                {BRAND.bio}
-              </p>
-
-              {/* Hero CTAs */}
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              {/* Single Primary CTA */}
+              <div className="mt-7 flex flex-wrap items-center gap-3.5">
                 <Link
                   href="/projects"
                   className="group h-[52px] px-7 rounded-full bg-[#5DC39B] hover:bg-[#52b58e] matte-surface-mint text-[#242424] text-[15px] font-semibold inline-flex items-center gap-2.5 transition-all active:scale-95"
@@ -315,18 +334,11 @@ export default function Home() {
                   <KoraRollText>Explore Projects</KoraRollText>
                   <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => openInquiry("Full SaaS Frontend")}
-                  className="h-[52px] px-7 rounded-full bg-[#FCFCFA]/15 hover:bg-[#FCFCFA]/25 backdrop-blur-md border border-white/25 text-[#FFFFFA] text-[15px] font-medium transition-all cursor-pointer"
-                >
-                  Let&apos;s Talk
-                </button>
               </div>
             </div>
 
             {/* Bottom Hero Bar */}
-            <div className="pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+            <div className="pt-4 pb-2 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
               {/* Bottom Left: Channel Chips */}
               <div className="flex flex-wrap items-center gap-2.5">
                 {[
@@ -346,23 +358,23 @@ export default function Home() {
                 ))}
               </div>
 
-              {/* Bottom Right: Floating Overview Card */}
+              {/* Bottom Right: Clean White Featured Channel Card */}
               <Link
                 href="/content"
-                className="group w-full sm:w-[300px] rounded-[24px] bg-[#181B19]/80 hover:bg-[#181B19] backdrop-blur-md border border-white/15 p-4 flex items-center justify-between gap-4 transition-colors"
+                className="group w-full sm:w-[310px] rounded-[24px] bg-[#FCFCFA] hover:bg-[#FFFFFA] border border-black/[0.08] matte-surface-light p-4 sm:p-5 flex items-center justify-between gap-4 shadow-[0_18px_40px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5"
               >
-                <div>
-                  <div className="text-[10.5px] font-mono uppercase tracking-[0.12em] text-[#5DC39B]">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-mono font-medium uppercase tracking-[0.12em] text-[#1E7B5A]">
                     Featured Channel
                   </div>
-                  <div className="mt-1 text-[15px] font-semibold text-[#FFFFFA]">
+                  <div className="mt-1 text-[16px] font-semibold tracking-[-0.015em] text-[#242424] truncate">
                     YouTube · @Telusu3D
                   </div>
-                  <div className="text-xs text-[#FCFCFA]/65">
+                  <div className="text-xs text-[#616161] truncate">
                     3D X-Ray physics simulations
                   </div>
                 </div>
-                <span className="w-10 h-10 rounded-full bg-[#5DC39B] text-[#242424] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                <span className="w-11 h-11 rounded-full bg-[#5DC39B] text-[#242424] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
                   <Play className="w-4 h-4 fill-current" />
                 </span>
               </Link>
