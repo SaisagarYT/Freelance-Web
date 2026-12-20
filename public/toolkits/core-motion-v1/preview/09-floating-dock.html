@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#09 Floating macOS Dock — Sagar UI Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090B;
+      --dock-bg: rgba(18, 18, 21, 0.85);
+      --dock-border: rgba(255, 255, 255, 0.11);
+      --dock-inset: rgba(255, 255, 255, 0.08);
+      --dock-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2);
+      --tile-bg: #18181C;
+      --tile-border: rgba(255, 255, 255, 0.09);
+      --tile-inset: rgba(255, 255, 255, 0.06);
+      --tile-active: #FAFAFA;
+      --tile-active-fg: #09090B;
+      --text: #FAFAFA;
+      --text-sec: #A1A1AA;
+      --text-muted: #71717A;
+      --tip-bg: #18181B;
+    }
+    body.light {
+      --bg: #F4F4F5;
+      --dock-bg: rgba(255, 255, 255, 0.85);
+      --dock-border: rgba(0, 0, 0, 0.09);
+      --dock-inset: rgba(255, 255, 255, 0.95);
+      --dock-shadow: 0 4px 14px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --tile-bg: #F4F4F6;
+      --tile-border: rgba(0, 0, 0, 0.08);
+      --tile-inset: rgba(255, 255, 255, 0.9);
+      --tile-active: #18181B;
+      --tile-active-fg: #FAFAFA;
+      --text: #09090B;
+      --text-sec: #52525B;
+      --text-muted: #71717A;
+      --tip-bg: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 32px;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .theme-toggle {
+      position: fixed; top: 20px; right: 20px;
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--dock-border); background: var(--dock-bg);
+      color: var(--text-sec); cursor: pointer;
+    }
+    .theme-toggle:hover { color: var(--text); }
+
+    .dock-stage {
+      height: 140px;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+
+    .dock {
+      display: inline-flex; align-items: flex-end; gap: 10px;
+      padding: 11px 14px 8px;
+      border-radius: 22px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow: var(--dock-shadow), inset 0 1px 0 var(--dock-inset);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .dock-slot {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+    }
+
+    .tip {
+      position: absolute; top: -44px; white-space: nowrap;
+      padding: 5px 10px; border-radius: 9px;
+      background: var(--tip-bg); border: 1px solid var(--dock-border);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      font-size: 11.5px; font-weight: 500; letter-spacing: -0.01em; color: var(--text);
+      pointer-events: none; opacity: 0; filter: blur(4px);
+      transform: translateY(6px) scale(0.94);
+      transition:
+        opacity 0.16s ease,
+        filter 0.2s ease,
+        transform 0.24s cubic-bezier(0.22, 1.2, 0.36, 1);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .tip span.key { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--text-muted); }
+    .dock-slot:hover .tip { opacity: 1; filter: blur(0px); transform: translateY(0) scale(1); }
+
+    .dock-btn {
+      width: 46px; height: 46px;
+      border-radius: 14px;
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      box-shadow: inset 0 1px 0 var(--tile-inset);
+      color: var(--text-sec);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      will-change: width, height, transform;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dock-btn:hover { color: var(--text); border-color: var(--dock-border); }
+    .dock-btn.active {
+      background: var(--tile-active);
+      color: var(--tile-active-fg);
+      border-color: transparent;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+    .dock-btn svg {
+      width: 44%; height: 44%;
+      transition: transform 0.2s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    .dock-btn.bounce { animation: dockBounce 0.44s cubic-bezier(0.22, 1.35, 0.36, 1); }
+    @keyframes dockBounce {
+      0% { margin-bottom: 0; }
+      35% { margin-bottom: 10px; }
+      100% { margin-bottom: 0; }
+    }
+
+    .active-dot {
+      margin-top: 6px; width: 14px; height: 2.5px; border-radius: 999px;
+      background: var(--text); opacity: 0; transform: scaleX(0.25);
+      transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1.3, 0.36, 1);
+    }
+    .dock-slot.active .active-dot { opacity: 0.9; transform: scaleX(1); }
+
+    @media (max-width: 440px) { .dock { gap: 6px; padding: 9px 10px 7px; border-radius: 18px; } .dock-btn { width: 38px; height: 38px; border-radius: 11px; } .divider { margin: 0 2px 10px !important; height: 24px !important; } }
+    .divider {
+      width: 1px; height: 30px; background: var(--dock-border);
+      margin: 0 3px 14px; align-self: flex-end;
+    }
+  </style>
+<style>html.embed{background:transparent!important;overflow:hidden!important;padding:0!important;height:auto!important;}html.embed body{background:transparent!important;overflow:hidden!important;padding:14px!important;min-height:100%!important;height:auto!important;}html.embed .theme-toggle{display:none!important;}body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");background-size:180px 180px;opacity:0.055;mix-blend-mode:overlay;}</style><script>(function(){var isEmbed=location.hash.includes("embed");if(isEmbed){document.documentElement.classList.add("embed");}function applyTheme(t){document.body.classList.toggle("light",t==="light");}var q=new URLSearchParams(location.search).get("theme");if(q){window.addEventListener("DOMContentLoaded",function(){applyTheme(q);});}window.addEventListener("message",function(e){if(e.data&&e.data.theme){applyTheme(e.data.theme);}});function postH(){if(!isEmbed||!document.body)return;var h=Math.ceil(document.body.scrollHeight);window.parent.postMessage({type:"sagar-embed-height",src:location.pathname,height:h},"*");}window.addEventListener("DOMContentLoaded",function(){if(isEmbed){window.parent.postMessage({type:"sagar-embed-ready",src:location.pathname},"*");postH();if(typeof ResizeObserver!=="undefined"){new ResizeObserver(postH).observe(document.body);}}});window.addEventListener("load",postH);})();</script></head>
+<body>
+  <button class="theme-toggle" id="theme-btn">Light</button>
+
+  <div class="dock-stage">
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <script>
+    const tools = [
+      { id: "finder", label: "Workspace", key: "1", svg: `<svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/></svg>` },
+      { id: "search", label: "Search", key: "2", svg: `<svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.6"/><path d="M13.2 13.2L16.8 16.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>` },
+      { id: "layers", label: "Layers", key: "L", svg: `<svg viewBox="0 0 20 20" fill="none"><path d="M10 3.2L16.8 6.8L10 10.4L3.2 6.8L10 3.2Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.2 10.2L10 13.8L16.8 10.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.2 13.4L10 17L16.8 13.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+      { id: "terminal", label: "Terminal", key: "T", svg: `<svg viewBox="0 0 20 20" fill="none"><rect x="2.8" y="3.8" width="14.4" height="12.4" rx="2.6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.5"/><path d="M6.2 8.2L8.8 10.2L6.2 12.2M10.4 12.4H13.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+      { id: "sep" },
+      { id: "inbox", label: "Inbox", key: "I", svg: `<svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4.2" width="14" height="11.6" rx="2.4" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 11.2H7.2L8.4 13H11.6L12.8 11.2H16.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>` },
+      { id: "settings", label: "Settings", key: "S", svg: `<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.2V5M10 15V16.8M3.2 10H5M15 10H16.8M5.2 5.2L6.5 6.5M13.5 13.5L14.8 14.8M14.8 5.2L13.5 6.5M6.5 13.5L5.2 14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>` }
+    ];
+
+    const dock = document.getElementById("dock");
+    const themeBtn = document.getElementById("theme-btn");
+    const items = [];
+    let activeId = "finder";
+
+    tools.forEach((t) => {
+      if (t.id === "sep") {
+        const div = document.createElement("div");
+        div.className = "divider";
+        dock.appendChild(div);
+        return;
+      }
+      const slot = document.createElement("div");
+      slot.className = "dock-slot" + (t.id === activeId ? " active" : "");
+      slot.innerHTML = `
+        <div class="tip"><span>${t.label}</span><span class="key">${t.key}</span></div>
+        <button class="dock-btn${t.id === activeId ? " active" : ""}" type="button" aria-label="${t.label}">${t.svg}</button>
+        <span class="active-dot"></span>
+      `;
+      const btn = slot.querySelector(".dock-btn");
+      btn.addEventListener("click", () => selectTool(t, btn));
+      dock.appendChild(slot);
+      items.push({ t, slot, btn, targetSize: 46, currentSize: 46, targetLift: 0, currentLift: 0 });
+    });
+
+    function selectTool(t, btn) {
+      activeId = t.id;
+      items.forEach((it) => {
+        const isAct = it.t.id === activeId;
+        it.slot.classList.toggle("active", isAct);
+        it.btn.classList.toggle("active", isAct);
+      });
+      btn.classList.remove("bounce");
+      void btn.offsetWidth;
+      btn.classList.add("bounce");
+    }
+
+    let mouseX = null;
+    dock.addEventListener("mousemove", (e) => { mouseX = e.clientX; });
+    dock.addEventListener("mouseleave", () => { mouseX = null; });
+
+    function tick() {
+      items.forEach((it) => {
+        if (mouseX === null) {
+          const base = window.innerWidth <= 440 ? 38 : 46;
+          it.targetSize = base;
+          it.targetLift = 0;
+        } else {
+          const r = it.btn.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const dist = Math.abs(mouseX - cx);
+          const maxDist = 125;
+          if (dist < maxDist) {
+            const norm = 1 - dist / maxDist;
+            const ease = Math.sin(norm * Math.PI * 0.5);
+            const base2 = window.innerWidth <= 440 ? 38 : 46;
+            it.targetSize = base2 + ease * (window.innerWidth <= 440 ? 12 : 20);
+            it.targetLift = -ease * 7;
+          } else {
+            const base = window.innerWidth <= 440 ? 38 : 46;
+          it.targetSize = base;
+            it.targetLift = 0;
+          }
+        }
+        it.currentSize += (it.targetSize - it.currentSize) * 0.24;
+        it.currentLift += (it.targetLift - it.currentLift) * 0.24;
+        const s = it.currentSize.toFixed(2);
+        it.btn.style.width = `${s}px`;
+        it.btn.style.height = `${s}px`;
+        it.btn.style.transform = `translateY(${it.currentLift.toFixed(2)}px)`;
+      });
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const match = items.find((it) => it.t.key.toLowerCase() === e.key.toLowerCase());
+      if (match) selectTool(match.t, match.btn);
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.body.classList.toggle("light");
+      themeBtn.textContent = isLight ? "Dark" : "Light";
+    });
+  </script>
+</body>
+</html>

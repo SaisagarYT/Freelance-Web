@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#04 Command Palette (⌘K) — Sagar UI Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090B;
+      --surface: #111113;
+      --surface-sub: #0D0D0F;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --inset: rgba(255, 255, 255, 0.06);
+      --row-active: rgba(255, 255, 255, 0.07);
+      --accent: #FAFAFA;
+      --kbd-bg: rgba(255, 255, 255, 0.05);
+      --kbd-border: rgba(255, 255, 255, 0.09);
+      --text: #FAFAFA;
+      --text-sec: #A1A1AA;
+      --text-muted: #71717A;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      --hover-shadow: -6px 6px 0px rgba(250, 250, 250, 0.88);
+    }
+    body.light {
+      --bg: #F4F4F5;
+      --surface: #FFFFFF;
+      --surface-sub: #FAFAFB;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-hi: rgba(0, 0, 0, 0.15);
+      --inset: rgba(255, 255, 255, 0.9);
+      --row-active: rgba(0, 0, 0, 0.05);
+      --accent: #18181B;
+      --kbd-bg: rgba(0, 0, 0, 0.04);
+      --kbd-border: rgba(0, 0, 0, 0.08);
+      --text: #09090B;
+      --text-sec: #52525B;
+      --text-muted: #71717A;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+      --hover-shadow: -6px 6px 0px rgba(24, 24, 27, 0.9);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .theme-toggle {
+      position: fixed; top: 20px; right: 20px;
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-sec); cursor: pointer;
+    }
+    .theme-toggle:hover { color: var(--text); }
+
+    /* Trigger Bar */
+    .trigger {
+      display: inline-flex; align-items: center; justify-content: space-between;
+      gap: 56px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 var(--inset);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: var(--text-sec);
+      font-family: inherit; font-size: 13px; cursor: pointer;
+      transition:
+        border-color 0.2s ease,
+        box-shadow 0.28s cubic-bezier(0.22, 1.15, 0.36, 1),
+        transform 0.28s cubic-bezier(0.22, 1.15, 0.36, 1),
+        color 0.15s ease;
+    }
+    .trigger:hover {
+      border-color: var(--border-hi);
+      color: var(--text);
+      transform: translate(3px, -3px);
+      box-shadow: var(--hover-shadow);
+    }
+    .trigger:active { transform: scale(0.98); }
+    .trigger-left { display: flex; align-items: center; gap: 9px; }
+    .kbd-pair { display: flex; align-items: center; gap: 4px; }
+    kbd {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px; font-weight: 500;
+      padding: 2px 6px; border-radius: 5px;
+      background: var(--kbd-bg); border: 1px solid var(--kbd-border);
+      color: var(--text-muted);
+    }
+
+    .executed-note {
+      margin-top: 18px;
+      font-size: 12.5px; color: var(--text-muted); height: 20px;
+      opacity: 0; transform: translateY(3px);
+      transition: opacity 0.2s ease, transform 0.22s ease;
+    }
+    .executed-note.visible { opacity: 1; transform: translateY(0); }
+
+    /* Palette Modal */
+    .backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(2px);
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 13vh 16px 16px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease; z-index: 20;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .palette {
+      width: 100%; max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow), inset 0 1px 0 var(--inset);
+      overflow: hidden;
+      transform: scale(0.96) translateY(-6px);
+      filter: blur(4px);
+      opacity: 0;
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1.15, 0.36, 1),
+        filter 0.22s ease,
+        opacity 0.2s ease;
+    }
+    .backdrop.open .palette {
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      opacity: 1;
+    }
+
+    .search-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .search-row svg { opacity: 0.45; flex-shrink: 0; }
+    .crumb {
+      display: none; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 500;
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--kbd-bg); border: 1px solid var(--kbd-border);
+      color: var(--text); white-space: nowrap; cursor: pointer;
+    }
+    .crumb.visible { display: inline-flex; }
+    .search-input {
+      width: 100%; border: none; outline: none; background: transparent;
+      font-family: inherit; font-size: 13.5px; color: var(--text);
+    }
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .list-wrap {
+      position: relative;
+      padding: 8px;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+    .list-stage {
+      position: relative;
+      transition:
+        transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1),
+        filter 0.2s ease,
+        opacity 0.18s ease;
+    }
+    .list-stage.slide-out { opacity: 0; filter: blur(4px); transform: translateX(-10px); }
+    .list-stage.slide-in { opacity: 0; filter: blur(4px); transform: translateX(10px); }
+
+    .group-header {
+      padding: 8px 12px 4px;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.01em;
+      color: var(--text-muted);
+    }
+
+    .active-pill {
+      position: absolute; left: 8px; right: 8px; top: 0; height: 38px;
+      border-radius: 10px; background: var(--row-active);
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.15s ease;
+      z-index: 1;
+    }
+    .active-pill::before {
+      content: "";
+      position: absolute; left: 0; top: 8px; bottom: 8px; width: 2.5px;
+      border-radius: 999px; background: var(--accent);
+    }
+
+    .cmd-row {
+      position: relative; z-index: 2;
+      width: 100%; height: 38px;
+      border: none; background: transparent;
+      padding: 0 12px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: inherit; font-size: 13px; color: var(--text-sec);
+      cursor: pointer; text-align: left;
+      transition: color 0.12s ease;
+    }
+    .cmd-row.active { color: var(--text); }
+    .cmd-left { display: flex; align-items: center; gap: 10px; }
+    .cmd-left svg { opacity: 0.6; transition: opacity 0.12s ease; }
+    .cmd-row.active .cmd-left svg { opacity: 1; }
+    .cmd-meta { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Footer */
+    .palette-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 14px;
+      background: var(--surface-sub);
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-muted);
+    }
+    .foot-hints { display: flex; align-items: center; gap: 12px; }
+    .foot-hint { display: inline-flex; align-items: center; gap: 5px; }
+
+    .empty { padding: 36px 16px; text-align: center; font-size: 13px; color: var(--text-muted); }
+  </style>
+<style>html.embed{background:transparent!important;overflow:hidden!important;padding:0!important;height:auto!important;}html.embed body{background:transparent!important;overflow:hidden!important;padding:14px!important;min-height:100%!important;height:auto!important;}html.embed .theme-toggle{display:none!important;}body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");background-size:180px 180px;opacity:0.055;mix-blend-mode:overlay;}</style><script>(function(){var isEmbed=location.hash.includes("embed");if(isEmbed){document.documentElement.classList.add("embed");}function applyTheme(t){document.body.classList.toggle("light",t==="light");}var q=new URLSearchParams(location.search).get("theme");if(q){window.addEventListener("DOMContentLoaded",function(){applyTheme(q);});}window.addEventListener("message",function(e){if(e.data&&e.data.theme){applyTheme(e.data.theme);}});function postH(){if(!isEmbed||!document.body)return;var h=Math.ceil(document.body.scrollHeight);window.parent.postMessage({type:"sagar-embed-height",src:location.pathname,height:h},"*");}window.addEventListener("DOMContentLoaded",function(){if(isEmbed){window.parent.postMessage({type:"sagar-embed-ready",src:location.pathname},"*");postH();if(typeof ResizeObserver!=="undefined"){new ResizeObserver(postH).observe(document.body);}}});window.addEventListener("load",postH);})();</script></head>
+<body>
+  <button class="theme-toggle" id="theme-btn">Light</button>
+
+  <button class="trigger" id="trigger">
+    <span class="trigger-left">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.5"/><path d="M10.8 10.8L13.8 13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>Search commands...</span>
+    </span>
+    <span class="kbd-pair"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+  </button>
+
+  <div class="executed-note" id="exec-note"></div>
+
+  <div class="backdrop open" id="backdrop">
+    <div class="palette" role="dialog" aria-modal="true">
+      <div class="search-row">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.5"/><path d="M10.8 10.8L13.8 13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <button class="crumb" id="crumb" type="button">← Back</button>
+        <input class="search-input" id="search" placeholder="Type a command or search..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="list-wrap" id="list-wrap">
+        <div class="active-pill" id="active-pill"></div>
+        <div class="list-stage" id="list"></div>
+      </div>
+      <div class="palette-foot">
+        <div class="foot-hints">
+          <span class="foot-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span class="foot-hint"><kbd>↵</kbd> Select</span>
+        </div>
+        <span class="foot-hint" id="foot-right"><kbd>⌘</kbd><kbd>K</kbd> Toggle</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const rootCommands = [
+      { id: "deploy", label: "Deploy to environment", group: "Actions", meta: "3 targets →", hasSub: true, icon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 12V4M8 4L4.8 7.2M8 4L11.2 7.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        children: [
+          { id: "deploy-prod", label: "Production", group: "Target", meta: "main", keys: ["↵"] },
+          { id: "deploy-stage", label: "Staging", group: "Target", meta: "develop", keys: ["↵"] },
+          { id: "deploy-prev", label: "Preview", group: "Target", meta: "PR #42", keys: ["↵"] }
+        ]
+      },
+      { id: "workspace", label: "Switch workspace", group: "Actions", meta: "3 teams →", hasSub: true, icon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.4"/></svg>`,
+        children: [
+          { id: "ws-personal", label: "Sagar Studio", group: "Workspace", meta: "Pro", keys: ["↵"] },
+          { id: "ws-acme", label: "Acme Engineering", group: "Workspace", meta: "Enterprise", keys: ["↵"] },
+          { id: "ws-oss", label: "Open Source", group: "Workspace", meta: "Free", keys: ["↵"] }
+        ]
+      },
+      { id: "apikey", label: "Create API key", group: "Developer", keys: ["⌘", "A"], icon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="5.5" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 8H14M12 8V10.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>` },
+      { id: "logs", label: "View edge logs", group: "Developer", keys: ["⌘", "L"], icon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 4.5H13M3 8H10M3 11.5H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>` },
+      { id: "theme", label: "Toggle Light / Dark theme", group: "Preferences", keys: ["⌘", "T"], icon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="4.8" stroke="currentColor" stroke-width="1.5"/><path d="M8 3.2V12.8" stroke="currentColor" stroke-width="1.5"/></svg>` },
+      { id: "billing", label: "Open billing & invoices", group: "Preferences", keys: ["⌘", "B"], icon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2.2" y="3.5" width="11.6" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 6.8H13.5" stroke="currentColor" stroke-width="1.5"/></svg>` }
+    ];
+
+    const backdrop = document.getElementById("backdrop");
+    const trigger = document.getElementById("trigger");
+    const search = document.getElementById("search");
+    const crumb = document.getElementById("crumb");
+    const listEl = document.getElementById("list");
+    const activePill = document.getElementById("active-pill");
+    const execNote = document.getElementById("exec-note");
+    const footRight = document.getElementById("foot-right");
+    const themeBtn = document.getElementById("theme-btn");
+
+    let parentCmd = null;
+    let filtered = [...rootCommands];
+    let activeIdx = 0;
+
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle("light");
+      themeBtn.textContent = isLight ? "Dark" : "Light";
+    }
+
+    function openPalette() {
+      backdrop.classList.add("open");
+      parentCmd = null;
+      search.value = "";
+      updateCrumb();
+      filterItems();
+      setTimeout(() => search.focus(), 40);
+    }
+
+    function closePalette() {
+      backdrop.classList.remove("open");
+    }
+
+    function updateCrumb() {
+      if (parentCmd) {
+        crumb.textContent = `← ${parentCmd.label}`;
+        crumb.classList.add("visible");
+        search.placeholder = `Filter ${parentCmd.label.toLowerCase()}...`;
+        footRight.innerHTML = `<kbd>⌫</kbd> Back`;
+      } else {
+        crumb.classList.remove("visible");
+        search.placeholder = "Type a command or search...";
+        footRight.innerHTML = `<kbd>⌘</kbd><kbd>K</kbd> Toggle`;
+      }
+    }
+
+    function filterItems() {
+      const source = parentCmd ? parentCmd.children : rootCommands;
+      const q = search.value.trim().toLowerCase();
+      filtered = q
+        ? source.filter(c => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q))
+        : [...source];
+      activeIdx = 0;
+      renderList();
+    }
+
+    function drillIn(cmd) {
+      listEl.classList.add("slide-out");
+      setTimeout(() => {
+        parentCmd = cmd;
+        search.value = "";
+        updateCrumb();
+        listEl.classList.remove("slide-out");
+        listEl.classList.add("slide-in");
+        filterItems();
+        requestAnimationFrame(() => listEl.classList.remove("slide-in"));
+        search.focus();
+      }, 120);
+    }
+
+    function drillOut() {
+      if (!parentCmd) return;
+      listEl.classList.add("slide-in");
+      setTimeout(() => {
+        parentCmd = null;
+        search.value = "";
+        updateCrumb();
+        listEl.classList.remove("slide-in");
+        filterItems();
+        search.focus();
+      }, 110);
+    }
+
+    function runCommand(cmd) {
+      if (cmd.hasSub && cmd.children) {
+        drillIn(cmd);
+        return;
+      }
+      closePalette();
+      if (cmd.id === "theme") toggleTheme();
+      const prefix = parentCmd ? `${parentCmd.label} · ` : "";
+      execNote.textContent = `Executed "${prefix}${cmd.label}"`;
+      execNote.classList.add("visible");
+      clearTimeout(execNote._t);
+      execNote._t = setTimeout(() => execNote.classList.remove("visible"), 2400);
+    }
+
+    function movePill() {
+      const rows = [...listEl.querySelectorAll(".cmd-row")];
+      if (!rows.length || !rows[activeIdx]) {
+        activePill.style.opacity = "0";
+        return;
+      }
+      rows.forEach((r, i) => r.classList.toggle("active", i === activeIdx));
+      const row = rows[activeIdx];
+      activePill.style.opacity = "1";
+      activePill.style.transform = `translateY(${row.offsetTop + 8}px)`;
+    }
+
+    function renderList() {
+      listEl.innerHTML = "";
+      if (!filtered.length) {
+        activePill.style.opacity = "0";
+        listEl.innerHTML = `<div class="empty">No matching commands</div>`;
+        return;
+      }
+      let lastGroup = null;
+      filtered.forEach((cmd, idx) => {
+        if (cmd.group !== lastGroup) {
+          lastGroup = cmd.group;
+          const gh = document.createElement("div");
+          gh.className = "group-header";
+          gh.textContent = cmd.group;
+          listEl.appendChild(gh);
+        }
+        const btn = document.createElement("button");
+        btn.className = "cmd-row" + (idx === activeIdx ? " active" : "");
+        const rightHtml = cmd.keys
+          ? `<span class="kbd-pair">${cmd.keys.map(k => `<kbd>${k}</kbd>`).join("")}</span>`
+          : `<span class="cmd-meta">${cmd.meta || ""}</span>`;
+        btn.innerHTML = `
+          <span class="cmd-left">${cmd.icon || ""}<span>${cmd.label}</span></span>
+          ${rightHtml}
+        `;
+        btn.addEventListener("mouseenter", () => { activeIdx = idx; movePill(); });
+        btn.addEventListener("click", () => runCommand(cmd));
+        listEl.appendChild(btn);
+      });
+      requestAnimationFrame(movePill);
+    }
+
+    search.addEventListener("input", filterItems);
+    crumb.addEventListener("click", drillOut);
+
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !search.value && parentCmd) {
+        e.preventDefault();
+        drillOut();
+        return;
+      }
+      if (!filtered.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % filtered.length;
+        movePill();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+        movePill();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        runCommand(filtered[activeIdx]);
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        backdrop.classList.contains("open") ? closePalette() : openPalette();
+      } else if (e.key === "Escape" && backdrop.classList.contains("open")) {
+        closePalette();
+      }
+    });
+
+    trigger.addEventListener("click", openPalette);
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closePalette(); });
+    themeBtn.addEventListener("click", toggleTheme);
+
+    filterItems();
+    setTimeout(() => search.focus(), 80);
+  </script>
+</body>
+</html>

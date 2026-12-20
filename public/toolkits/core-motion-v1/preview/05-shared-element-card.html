@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#05 Shared-Element Card → Modal — Sagar UI Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090B;
+      --card: #111113;
+      --well: #18181B;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --inset: rgba(255, 255, 255, 0.06);
+      --text: #FAFAFA;
+      --text-sec: #D4D4D8;
+      --text-muted: #71717A;
+      --hover-shadow: -7px 7px 0px rgba(250, 250, 250, 0.9);
+      --modal-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      --btn: rgba(255, 255, 255, 0.08);
+      --btn-hover: rgba(255, 255, 255, 0.14);
+    }
+    body.light {
+      --bg: #F4F4F5;
+      --card: #FFFFFF;
+      --well: #F4F4F5;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-hi: rgba(0, 0, 0, 0.16);
+      --inset: rgba(255, 255, 255, 0.9);
+      --text: #09090B;
+      --text-sec: #3F3F46;
+      --text-muted: #71717A;
+      --hover-shadow: -7px 7px 0px rgba(24, 24, 27, 0.92);
+      --modal-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
+      --btn: rgba(0, 0, 0, 0.06);
+      --btn-hover: rgba(0, 0, 0, 0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .theme-toggle {
+      position: fixed; top: 20px; right: 20px;
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text-muted); cursor: pointer;
+    }
+    .theme-toggle:hover { color: var(--text); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(210px, 240px));
+      gap: 16px;
+      max-width: 760px;
+      width: 100%;
+    }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: inset 0 1px 0 var(--inset);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 176px;
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1),
+        box-shadow 0.28s cubic-bezier(0.22, 1.18, 0.36, 1),
+        border-color 0.2s ease,
+        opacity 0.15s ease;
+    }
+    .card:hover {
+      transform: translate(3px, -3px);
+      box-shadow: var(--hover-shadow);
+      border-color: var(--border-hi);
+    }
+    .card:active { transform: scale(0.98); }
+    .card.is-hidden { opacity: 0; pointer-events: none; }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px; font-weight: 500; color: var(--text-muted);
+      border: 1px solid var(--border); background: var(--well);
+      padding: 3px 9px; border-radius: 999px; width: fit-content;
+    }
+    .card-title {
+      margin-top: 18px;
+      font-size: 15.5px; font-weight: 600; letter-spacing: -0.02em;
+    }
+    .card-sub {
+      margin-top: 6px;
+      font-size: 12.5px; line-height: 1.5; color: var(--text-muted);
+    }
+    .card-foot {
+      margin-top: 18px;
+      font-size: 11.5px; font-weight: 500; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-arrow {
+      display: inline-block;
+      transition: transform 0.24s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    .card:hover .card-arrow { transform: translateX(3px); }
+
+    /* Backdrop + FLIP Modal */
+    .backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 30;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      width: 100%; max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border-hi);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--modal-shadow), inset 0 1px 0 var(--inset);
+      transform-origin: center;
+      will-change: transform;
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    }
+    .modal-title {
+      margin-top: 12px;
+      font-size: 20px; font-weight: 600; letter-spacing: -0.025em;
+    }
+    .modal-sub {
+      margin-top: 4px;
+      font-size: 13px; color: var(--text-muted);
+    }
+    .close-btn {
+      border: 1px solid var(--border);
+      background: var(--btn); color: var(--text-sec);
+      font-family: inherit; font-size: 11.5px; font-weight: 500;
+      padding: 5px 10px; border-radius: 8px; cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .close-btn:hover { background: var(--btn-hover); color: var(--text); }
+
+    .modal-body {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      opacity: 0;
+      filter: blur(6px);
+      transform: translateY(6px);
+      transition:
+        opacity 0.24s ease,
+        filter 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-body.revealed {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0);
+    }
+    .modal-desc {
+      font-size: 13px; line-height: 1.6; color: var(--text-sec);
+    }
+    .metrics {
+      margin-top: 18px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .metric-box {
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      opacity: 0;
+      filter: blur(4px);
+      transform: translateY(6px);
+      transition:
+        opacity 0.26s ease,
+        filter 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-body.revealed .metric-box {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0);
+    }
+    .m-label { font-size: 11px; color: var(--text-muted); }
+    .m-val { margin-top: 4px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  </style>
+<style>html.embed{background:transparent!important;overflow:hidden!important;padding:0!important;height:auto!important;}html.embed body{background:transparent!important;overflow:hidden!important;padding:14px!important;min-height:100%!important;height:auto!important;}html.embed .theme-toggle{display:none!important;}body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");background-size:180px 180px;opacity:0.055;mix-blend-mode:overlay;}</style><script>(function(){var isEmbed=location.hash.includes("embed");if(isEmbed){document.documentElement.classList.add("embed");}function applyTheme(t){document.body.classList.toggle("light",t==="light");}var q=new URLSearchParams(location.search).get("theme");if(q){window.addEventListener("DOMContentLoaded",function(){applyTheme(q);});}window.addEventListener("message",function(e){if(e.data&&e.data.theme){applyTheme(e.data.theme);}});function postH(){if(!isEmbed||!document.body)return;var h=Math.ceil(document.body.scrollHeight);window.parent.postMessage({type:"sagar-embed-height",src:location.pathname,height:h},"*");}window.addEventListener("DOMContentLoaded",function(){if(isEmbed){window.parent.postMessage({type:"sagar-embed-ready",src:location.pathname},"*");postH();if(typeof ResizeObserver!=="undefined"){new ResizeObserver(postH).observe(document.body);}}});window.addEventListener("load",postH);})();</script></head>
+<body>
+  <button class="theme-toggle" id="theme-btn">Light</button>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="backdrop" id="backdrop">
+    <div class="modal" id="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <span class="tag" id="m-tag"></span>
+          <h3 class="modal-title" id="m-title"></h3>
+          <p class="modal-sub" id="m-sub"></p>
+        </div>
+        <button class="close-btn" id="close-btn">Esc</button>
+      </div>
+      <div class="modal-body" id="m-body">
+        <p class="modal-desc" id="m-desc"></p>
+        <div class="metrics" id="m-metrics"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const items = [
+      {
+        id: "router",
+        tag: "Networking",
+        title: "Edge Router",
+        sub: "Anycast request routing across 18 global POPs.",
+        foot: "24 ms p95",
+        desc: "Automatically routes incoming traffic to the healthiest edge node with zero cold-start overhead and instant failover.",
+        metrics: [
+          { label: "Median", value: "14 ms" },
+          { label: "Regions", value: "18 POPs" },
+          { label: "Uptime", value: "99.99%" }
+        ]
+      },
+      {
+        id: "tokens",
+        tag: "Design System",
+        title: "Token Engine",
+        sub: "Zero-runtime CSS variables synced from Figma.",
+        foot: "48 tokens",
+        desc: "Compiles semantic light and dark surface tokens into tree-shaken CSS custom properties with strict contrast checks.",
+        metrics: [
+          { label: "Bundle", value: "1.2 kB" },
+          { label: "Themes", value: "2 modes" },
+          { label: "Contrast", value: "AAA" }
+        ]
+      },
+      {
+        id: "sync",
+        tag: "Storage",
+        title: "Sync Protocol",
+        sub: "Conflict-free delta replication for local state.",
+        foot: "60 FPS",
+        desc: "Streams compact binary diffs over WebSockets while keeping optimistic UI updates locked at 60 FPS offline and online.",
+        metrics: [
+          { label: "Delta", value: "380 B" },
+          { label: "Sync", value: "12 ms" },
+          { label: "Queue", value: "IndexedDB" }
+        ]
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+    const backdrop = document.getElementById("backdrop");
+    const modal = document.getElementById("modal");
+    const mTag = document.getElementById("m-tag");
+    const mTitle = document.getElementById("m-title");
+    const mSub = document.getElementById("m-sub");
+    const mBody = document.getElementById("m-body");
+    const mDesc = document.getElementById("m-desc");
+    const mMetrics = document.getElementById("m-metrics");
+    const closeBtn = document.getElementById("close-btn");
+    const themeBtn = document.getElementById("theme-btn");
+
+    let activeCard = null;
+
+    items.forEach((item) => {
+      const card = document.createElement("button");
+      card.className = "card";
+      card.innerHTML = `
+        <div>
+          <span class="tag">${item.tag}</span>
+          <h3 class="card-title">${item.title}</h3>
+          <p class="card-sub">${item.sub}</p>
+        </div>
+        <div class="card-foot">
+          <span>${item.foot}</span>
+          <span>Inspect <span class="card-arrow">→</span></span>
+        </div>
+      `;
+      card.addEventListener("click", () => openModal(item, card));
+      grid.appendChild(card);
+    });
+
+    function openModal(item, cardEl) {
+      activeCard = cardEl;
+      mTag.textContent = item.tag;
+      mTitle.textContent = item.title;
+      mSub.textContent = item.sub;
+      mDesc.textContent = item.desc;
+      mMetrics.innerHTML = item.metrics
+        .map((m, idx) => `<div class="metric-box" style="transition-delay:${idx * 45}ms"><div class="m-label">${m.label}</div><div class="m-val">${m.value}</div></div>`)
+        .join("");
+
+      mBody.classList.remove("revealed");
+      const first = cardEl.getBoundingClientRect();
+
+      backdrop.classList.add("open");
+      modal.style.transition = "none";
+      modal.style.opacity = "1";
+      modal.style.transform = "none";
+      const last = modal.getBoundingClientRect();
+
+      const dx = (first.left + first.width / 2) - (last.left + last.width / 2);
+      const dy = (first.top + first.height / 2) - (last.top + last.height / 2);
+      const sx = first.width / last.width;
+      const sy = first.height / last.height;
+
+      cardEl.classList.add("is-hidden");
+      modal.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+      modal.getBoundingClientRect();
+
+      modal.style.transition = "transform 0.42s cubic-bezier(0.16, 1, 0.3, 1)";
+      modal.style.transform = "translate(0, 0) scale(1, 1)";
+      setTimeout(() => mBody.classList.add("revealed"), 90);
+    }
+
+    function closeModal() {
+      if (!activeCard) return;
+      const cardEl = activeCard;
+      activeCard = null;
+      mBody.classList.remove("revealed");
+
+      const first = cardEl.getBoundingClientRect();
+      const last = modal.getBoundingClientRect();
+      const dx = (first.left + first.width / 2) - (last.left + last.width / 2);
+      const dy = (first.top + first.height / 2) - (last.top + last.height / 2);
+      const sx = first.width / last.width;
+      const sy = first.height / last.height;
+
+      backdrop.classList.remove("open");
+      modal.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s 0.18s ease";
+      modal.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+      modal.style.opacity = "0";
+
+      setTimeout(() => {
+        cardEl.classList.remove("is-hidden");
+      }, 190);
+    }
+
+    closeBtn.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.body.classList.toggle("light");
+      themeBtn.textContent = isLight ? "Dark" : "Light";
+    });
+  </script>
+</body>
+</html>

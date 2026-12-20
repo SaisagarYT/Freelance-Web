@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#06 Stacked Toast Tray — Sagar UI Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090B;
+      --card: #111113;
+      --well: #18181B;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --inset: rgba(255, 255, 255, 0.06);
+      --text: #FAFAFA;
+      --text-sec: #A1A1AA;
+      --text-muted: #71717A;
+      --btn: rgba(255, 255, 255, 0.08);
+      --btn-hover: rgba(255, 255, 255, 0.14);
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      --hover-shadow: -6px 6px 0px rgba(250, 250, 250, 0.88);
+      --timer: rgba(255, 255, 255, 0.25);
+    }
+    body.light {
+      --bg: #F4F4F5;
+      --card: #FFFFFF;
+      --well: #F4F4F5;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-hi: rgba(0, 0, 0, 0.16);
+      --inset: rgba(255, 255, 255, 0.9);
+      --text: #09090B;
+      --text-sec: #52525B;
+      --text-muted: #71717A;
+      --btn: rgba(0, 0, 0, 0.06);
+      --btn-hover: rgba(0, 0, 0, 0.1);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+      --hover-shadow: -6px 6px 0px rgba(24, 24, 27, 0.92);
+      --timer: rgba(0, 0, 0, 0.2);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 32px;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .theme-toggle {
+      position: fixed; top: 20px; right: 20px;
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text-sec); cursor: pointer;
+    }
+    .theme-toggle:hover { color: var(--text); }
+
+    .trigger {
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 var(--inset);
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      color: var(--text); cursor: pointer;
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1.15, 0.36, 1),
+        box-shadow 0.28s cubic-bezier(0.22, 1.15, 0.36, 1),
+        border-color 0.2s ease;
+    }
+    .trigger:hover {
+      transform: translate(3px, -3px);
+      box-shadow: var(--hover-shadow);
+      border-color: var(--border-hi);
+    }
+    .trigger:active { transform: scale(0.97); }
+    .hint { font-size: 12px; color: var(--text-muted); }
+
+    .tray {
+      position: fixed; bottom: 24px; right: 24px;
+      width: 356px; max-width: calc(100vw - 32px);
+      height: 76px; z-index: 40;
+    }
+
+    .toast {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow), inset 0 1px 0 var(--inset);
+      border-radius: 14px;
+      padding: 14px;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: grab; user-select: none; touch-action: pan-y;
+      will-change: transform, opacity, filter;
+      transition:
+        transform 0.38s cubic-bezier(0.22, 1.18, 0.36, 1),
+        opacity 0.28s ease,
+        filter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast:active { cursor: grabbing; }
+    .toast.entering {
+      opacity: 0; filter: blur(6px);
+      transform: translateY(20px) scale(0.94);
+    }
+    .toast.leaving {
+      opacity: 0 !important; filter: blur(4px);
+      pointer-events: none;
+    }
+
+    .toast-left {
+      display: flex; align-items: center; gap: 11px; min-width: 0;
+    }
+    .toast-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--well); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-sec); flex-shrink: 0;
+    }
+    .toast-body { min-width: 0; }
+    .toast-title {
+      font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast-desc {
+      margin-top: 2px; font-size: 12px; color: var(--text-sec);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .undo-btn {
+      border: none; background: var(--btn); color: var(--text);
+      font-family: inherit; font-size: 11.5px; font-weight: 500;
+      padding: 5px 9px; border-radius: 7px; cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .undo-btn:hover { background: var(--btn-hover); }
+    .close-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 4px; border-radius: 6px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .close-btn:hover { background: var(--btn); color: var(--text); }
+
+    /* Hover-pausing auto-dismiss bar */
+    .timer-bar {
+      position: absolute; left: 0; bottom: 0; height: 1.5px; width: 100%;
+      background: var(--timer);
+      transform-origin: left;
+      transform: scaleX(1);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .toast.is-front .timer-bar { opacity: 1; }
+  </style>
+<style>html.embed{background:transparent!important;overflow:hidden!important;padding:0!important;height:auto!important;}html.embed body{background:transparent!important;overflow:hidden!important;padding:14px!important;min-height:100%!important;height:auto!important;}html.embed .theme-toggle{display:none!important;}body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");background-size:180px 180px;opacity:0.055;mix-blend-mode:overlay;}</style><script>(function(){var isEmbed=location.hash.includes("embed");if(isEmbed){document.documentElement.classList.add("embed");}function applyTheme(t){document.body.classList.toggle("light",t==="light");}var q=new URLSearchParams(location.search).get("theme");if(q){window.addEventListener("DOMContentLoaded",function(){applyTheme(q);});}window.addEventListener("message",function(e){if(e.data&&e.data.theme){applyTheme(e.data.theme);}});function postH(){if(!isEmbed||!document.body)return;var h=Math.ceil(document.body.scrollHeight);window.parent.postMessage({type:"sagar-embed-height",src:location.pathname,height:h},"*");}window.addEventListener("DOMContentLoaded",function(){if(isEmbed){window.parent.postMessage({type:"sagar-embed-ready",src:location.pathname},"*");postH();if(typeof ResizeObserver!=="undefined"){new ResizeObserver(postH).observe(document.body);}}});window.addEventListener("load",postH);})();</script></head>
+<body>
+  <button class="theme-toggle" id="theme-btn">Light</button>
+
+  <button class="trigger" id="add-btn">Send notification</button>
+  <span class="hint">Hover stack to pause &amp; fan out · Drag right to dismiss</span>
+
+  <div class="tray" id="tray"></div>
+
+  <script>
+    const events = [
+      { title: "Production deploy live", desc: "sagarui.vercel.app updated in 3.2s", action: "Open", icon: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 12V4M8 4L4.8 7.2M8 4L11.2 7.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+      { title: "Invoice #1042 paid", desc: "$19.00 settled via Dodo Payments", action: "View", icon: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2.2" y="3.5" width="11.6" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 6.8H13.5" stroke="currentColor" stroke-width="1.5"/></svg>` },
+      { title: "API key rotated", desc: "Previous token expires in 24 hours", action: "Undo", icon: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="5.5" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 8H14M12 8V10.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>` },
+      { title: "DNS record verified", desc: "SSL certificate active for custom domain", action: null, icon: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8.2L7.2 9.9L10.6 6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` }
+    ];
+
+    const tray = document.getElementById("tray");
+    const addBtn = document.getElementById("add-btn");
+    const themeBtn = document.getElementById("theme-btn");
+
+    let toasts = [];
+    let eventIdx = 0;
+    let isHovered = false;
+    const AUTO_MS = 6000;
+
+    function layout(dragProgress = 0) {
+      const visible = toasts.slice(0, 4);
+      tray.style.height = isHovered ? `${Math.max(76, visible.length * 76)}px` : "76px";
+
+      toasts.forEach((t, idx) => {
+        t.el.classList.toggle("is-front", idx === 0);
+        if (idx >= 4) {
+          t.el.style.opacity = "0";
+          t.el.style.pointerEvents = "none";
+          return;
+        }
+        t.el.style.pointerEvents = "auto";
+        t.el.style.zIndex = String(100 - idx);
+        if (!t.dragging) {
+          const promote = idx === 1 && !isHovered ? dragProgress : 0;
+          const y = isHovered ? -(idx * 74) : -(idx * 10) + promote * 10;
+          const scale = isHovered ? 1 : (1 - idx * 0.045) + promote * 0.045;
+          const opacity = isHovered ? 1 : Math.max(0.45, 1 - idx * 0.22 + promote * 0.22);
+          t.el.style.transform = `translateY(${y}px) scale(${scale})`;
+          t.el.style.opacity = String(opacity);
+        }
+      });
+    }
+
+    function dismiss(id) {
+      const idx = toasts.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const [removed] = toasts.splice(idx, 1);
+      removed.dead = true;
+      removed.el.classList.add("leaving");
+      removed.el.style.transform += " translateX(100px) rotate(3deg) scale(0.94)";
+      setTimeout(() => removed.el.remove(), 300);
+      layout();
+    }
+
+    function pushToast() {
+      const ev = events[eventIdx % events.length];
+      eventIdx++;
+      const id = Date.now() + Math.random();
+
+      const el = document.createElement("div");
+      el.className = "toast entering";
+      el.innerHTML = `
+        <div class="toast-left">
+          <div class="toast-icon">${ev.icon}</div>
+          <div class="toast-body">
+            <div class="toast-title">${ev.title}</div>
+            <div class="toast-desc">${ev.desc}</div>
+          </div>
+        </div>
+        <div class="toast-actions">
+          ${ev.action ? `<button class="undo-btn" type="button">${ev.action}</button>` : ""}
+          <button class="close-btn" type="button" aria-label="Dismiss">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="timer-bar"></div>
+      `;
+
+      const timerBar = el.querySelector(".timer-bar");
+      const item = { id, el, dragging: false, remaining: AUTO_MS, dead: false };
+
+      el.querySelector(".close-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        dismiss(id);
+      });
+      const act = el.querySelector(".undo-btn");
+      if (act) act.addEventListener("click", (e) => { e.stopPropagation(); dismiss(id); });
+
+      // Drag right to dismiss + tilt + neighbor promotion
+      let startX = 0, dx = 0;
+      el.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        item.dragging = true;
+        startX = e.clientX;
+        dx = 0;
+        el.style.transition = "none";
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (!item.dragging) return;
+        dx = Math.max(-18, e.clientX - startX);
+        const idx = toasts.indexOf(item);
+        const baseY = isHovered ? -(idx * 74) : -(idx * 10);
+        const rot = dx * 0.032;
+        el.style.transform = `translate(${dx}px, ${baseY}px) rotate(${rot}deg)`;
+        el.style.opacity = String(Math.max(0.2, 1 - dx / 160));
+        if (idx === 0) layout(Math.min(1, Math.max(0, dx / 90)));
+      });
+      el.addEventListener("pointerup", () => {
+        if (!item.dragging) return;
+        item.dragging = false;
+        el.style.transition = "";
+        if (dx > 72) {
+          dismiss(id);
+        } else {
+          layout(0);
+        }
+      });
+
+      tray.appendChild(el);
+      toasts.unshift(item);
+
+      // Hover-pausing timer loop for front toast
+      let lastT = performance.now();
+      function tickTimer(now) {
+        if (item.dead) return;
+        const dt = now - lastT;
+        lastT = now;
+        if (!isHovered && !item.dragging && toasts[0] === item) {
+          item.remaining = Math.max(0, item.remaining - dt);
+          timerBar.style.transform = `scaleX(${(item.remaining / AUTO_MS).toFixed(3)})`;
+          if (item.remaining <= 0) {
+            dismiss(id);
+            return;
+          }
+        }
+        requestAnimationFrame(tickTimer);
+      }
+      requestAnimationFrame(tickTimer);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.classList.remove("entering");
+          layout();
+        });
+      });
+    }
+
+    tray.addEventListener("mouseenter", () => { isHovered = true; layout(); });
+    tray.addEventListener("mouseleave", () => { isHovered = false; layout(); });
+    addBtn.addEventListener("click", pushToast);
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.body.classList.toggle("light");
+      themeBtn.textContent = isLight ? "Dark" : "Light";
+    });
+
+    pushToast();
+    setTimeout(pushToast, 140);
+    setTimeout(pushToast, 280);
+    setInterval(() => { if (toasts.length === 0 && !isHovered) pushToast(); }, 1800);
+  </script>
+</body>
+</html>

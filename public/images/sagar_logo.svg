@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Sky & Atmosphere -->
+    <linearGradient id="sky" x1="256" y1="0" x2="256" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E586E"/>
+      <stop offset="65%" stop-color="#5B7A93"/>
+      <stop offset="100%" stop-color="#7D9BB0"/>
+    </linearGradient>
+
+    <!-- Hill Shading -->
+    <linearGradient id="hill" x1="256" y1="365" x2="256" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#73947C"/>
+      <stop offset="100%" stop-color="#4D6B56"/>
+    </linearGradient>
+
+    <!-- Warm Screen Glow Cast -->
+    <radialGradient id="screenGlow" cx="318" cy="236" r="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4D00" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#FF4D00" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#FF4D00" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- CRT Screen Glass -->
+    <linearGradient id="crtGlass" x1="278" y1="180" x2="360" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+
+    <!-- Blazer Depth -->
+    <linearGradient id="blazer" x1="80" y1="250" x2="210" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+
+  <!-- Subtle Distant Cloud / Horizon Band -->
+  <path d="M-10 340 Q140 315 280 335 T522 325 L522 420 L-10 420 Z" fill="#FFFFFF" opacity="0.06"/>
+
+  <!-- Grassy Hill -->
+  <path d="M-20 420 C120 368 345 362 532 406 L532 532 L-20 532 Z" fill="url(#hill)" stroke="#09090B" stroke-width="6"/>
+  <!-- Soft Contact Shadow under Desk & Character -->
+  <ellipse cx="268" cy="442" rx="185" ry="26" fill="#09090B" opacity="0.22"/>
+  <!-- Grass Tufts -->
+  <path d="M46 446 L50 434 M52 447 L58 437 M438 434 L442 422 M445 435 L451 426 M96 472 L99 462" stroke="#09090B" stroke-width="3.8" stroke-linecap="round"/>
+
+  <!-- Desk Legs -->
+  <rect x="172" y="400" width="10" height="58" rx="3" fill="#D4D1C9" stroke="#09090B" stroke-width="5"/>
+  <rect x="444" y="394" width="10" height="54" rx="3" fill="#C4C0B6" stroke="#09090B" stroke-width="5"/>
+  <rect x="298" y="454" width="11" height="58" rx="3" fill="#D4D1C9" stroke="#09090B" stroke-width="5"/>
+
+  <!-- Desk Surface -->
+  <polygon points="150,394 316,340 488,386 306,456" fill="#FAF9F5" stroke="#09090B" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="150,394 306,456 306,471 150,407" fill="#E5E2DA" stroke="#09090B" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="306,456 488,386 488,400 306,471" fill="#D2CEC4" stroke="#09090B" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- Detailed Mechanical Keyboard -->
+  <g>
+    <polygon points="218,386 308,358 362,378 272,408" fill="#EFECE4" stroke="#09090B" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="218,386 272,408 272,417 218,395" fill="#D5D1C7" stroke="#09090B" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="272,408 362,378 362,387 272,417" fill="#BFBBB0" stroke="#09090B" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Signal Orange Esc Key -->
+    <polygon points="227,385 239,381 247,384 235,388" fill="#FF4D00" stroke="#09090B" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Keycap Rows -->
+    <path d="M244 382 L305 363 M242 389 L316 366 M253 394 L329 370 M264 399 L342 374" stroke="#09090B" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M250 378 L286 393 M268 372 L304 387 M286 367 L322 382 M304 361 L340 376" stroke="#09090B" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+  </g>
+
+  <!-- CRT Monitor Stand -->
+  <path d="M312 340 L378 340 L370 355 L320 355 Z" fill="#E5E2DA" stroke="#09090B" stroke-width="5.5" stroke-linejoin="round"/>
+  <rect x="330" y="317" width="28" height="24" fill="#D2CEC4" stroke="#09090B" stroke-width="5.5"/>
+
+  <!-- CRT Monitor Back Shell -->
+  <path d="M358 172 L420 189 C430 193 436 202 436 214 L429 286 C429 296 421 304 410 307 L362 318 Z" fill="#E5E2DA" stroke="#09090B" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M398 224 L417 228 M398 238 L417 242 M398 252 L417 256" stroke="#09090B" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- CRT Monitor Front Bezel -->
+  <rect x="260" y="160" width="118" height="160" rx="16" fill="#FAF9F5" stroke="#09090B" stroke-width="6"/>
+  <!-- Dark Screen -->
+  <rect x="277" y="179" width="84" height="110" rx="9" fill="url(#crtGlass)" stroke="#09090B" stroke-width="5"/>
+  <!-- Subtle Screen Reflection Diagonal -->
+  <path d="M282 184 L322 184 L282 238 Z" fill="#FFFFFF" opacity="0.05"/>
+
+  <!-- Signal Orange Monitor Face (Pill Eyes + Straight Mouth + Inner Core) -->
+  <rect x="299" y="208" width="12" height="24" rx="6" fill="#FF4D00"/>
+  <rect x="302" y="212" width="4" height="10" rx="2" fill="#FF8A5B" opacity="0.8"/>
+  <rect x="329" y="208" width="12" height="24" rx="6" fill="#FF4D00"/>
+  <rect x="332" y="212" width="4" height="10" rx="2" fill="#FF8A5B" opacity="0.8"/>
+  <rect x="295" y="251" width="50" height="8" rx="4" fill="#FF4D00"/>
+
+  <!-- Monitor Power LED & Dial -->
+  <circle cx="350" cy="303" r="3.5" fill="#FF4D00"/>
+  <rect x="282" y="301" width="16" height="4.5" rx="2.25" fill="#09090B" opacity="0.4"/>
+
+  <!-- Warm Screen Glow Aura Over Scene -->
+  <circle cx="318" cy="236" r="170" fill="url(#screenGlow)" pointer-events="none"/>
+
+  <!-- Developer Blazer & Torso -->
+  <path d="M52 472 C56 340 84 266 130 246 L180 240 C206 254 222 284 228 320 L250 366 L224 384 L188 350 L172 472 Z" fill="url(#blazer)" stroke="#09090B" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Blazer Lapel & Sleeve Folds -->
+  <path d="M134 250 L154 294 L170 256" stroke="#7D9BB0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M98 310 C96 364 114 402 162 410" stroke="#7D9BB0" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Crisp Shirt Collar -->
+  <polygon points="138,242 168,242 154,276" fill="#FAF9F5" stroke="#09090B" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- Neck & Face -->
+  <path d="M140 218 L140 244 L168 244 L168 224 Z" fill="#FAF9F5" stroke="#09090B" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M126 176 C126 142 152 122 184 126 C212 130 222 154 220 184 C218 214 204 232 178 234 C152 236 126 216 126 176 Z" fill="#FAF9F5" stroke="#09090B" stroke-width="6"/>
+
+  <!-- Hair -->
+  <path d="M121 182 C113 144 134 108 176 108 C208 108 226 132 224 156 C214 144 198 142 182 148 C168 154 156 166 148 182 L138 174 C134 184 127 188 121 182 Z" fill="#09090B" stroke="#09090B" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Ear & Facial Expression -->
+  <path d="M136 182 C127 182 127 200 138 200" fill="#FAF9F5" stroke="#09090B" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M179 162 L191 161 M205 161 L213 162" stroke="#09090B" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="186" cy="174" r="3.6" fill="#09090B"/>
+  <circle cx="207" cy="174" r="3.6" fill="#09090B"/>
+  <path d="M199 178 L203 194 L196 196" stroke="#09090B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M189 210 L203 210" stroke="#09090B" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Hands on Keyboard -->
+  <path d="M224 374 C232 363 249 363 257 375 L249 386 L224 384 Z" fill="#FAF9F5" stroke="#09090B" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M255 365 C263 356 277 356 283 367 L273 377 L255 373 Z" fill="#FAF9F5" stroke="#09090B" stroke-width="5" stroke-linejoin="round"/>
+</svg>
