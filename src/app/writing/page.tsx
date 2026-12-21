@@ -86,7 +86,7 @@ export default function WritingPage() {
   const [posts, setPosts] = useState<MediumPost[]>(INITIAL_POSTS);
   const [isLive, setIsLive] = useState(false);
   const [filter, setFilter] = useState("All");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
 
   // Merge live Medium RSS posts (latest 10 + full excerpts) onto the verified 29-story lifetime stats archive
   useEffect(() => {

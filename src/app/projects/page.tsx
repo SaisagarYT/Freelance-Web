@@ -115,47 +115,51 @@ export default function ProjectsPage() {
   const [langFilter, setLangFilter] = useState<string>("All");
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
-  const hoverTimerRef = React.useRef<number | null>(null);
-  const isScrollingRef = React.useRef(false);
-  const scrollIdleRef = React.useRef<number | null>(null);
+  const pointerRef = React.useRef<{ x: number; y: number } | null>(null);
+  const rafRef = React.useRef<number | null>(null);
 
-  // Suppress hover preview pop-ups while actively scrolling for silky 60 FPS
+  // Track cursor position and sync hovered row immediately while scrolling
   useEffect(() => {
-    const onScroll = () => {
-      isScrollingRef.current = true;
-      if (hoverTimerRef.current !== null) {
-        window.clearTimeout(hoverTimerRef.current);
-        hoverTimerRef.current = null;
+    const syncRowUnderCursor = () => {
+      rafRef.current = null;
+      const pt = pointerRef.current;
+      if (!pt) return;
+      const el = document.elementFromPoint(pt.x, pt.y) as HTMLElement | null;
+      const row = el?.closest("[data-repo-id]") as HTMLElement | null;
+      if (row) {
+        const id = Number(row.getAttribute("data-repo-id"));
+        if (!Number.isNaN(id)) {
+          setHoveredId(id);
+          return;
+        }
       }
       setHoveredId(null);
-      if (scrollIdleRef.current !== null) {
-        window.clearTimeout(scrollIdleRef.current);
-      }
-      scrollIdleRef.current = window.setTimeout(() => {
-        isScrollingRef.current = false;
-      }, 120);
     };
+
+    const onPointerMove = (e: MouseEvent) => {
+      pointerRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const onScroll = () => {
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(syncRowUnderCursor);
+      }
+    };
+
+    window.addEventListener("mousemove", onPointerMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.removeEventListener("mousemove", onPointerMove);
       window.removeEventListener("scroll", onScroll);
-      if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
-      if (scrollIdleRef.current !== null) window.clearTimeout(scrollIdleRef.current);
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
   const handleRowEnter = (id: number) => {
-    if (isScrollingRef.current) return;
-    if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
-    hoverTimerRef.current = window.setTimeout(() => {
-      if (!isScrollingRef.current) setHoveredId(id);
-    }, 35);
+    setHoveredId(id);
   };
 
   const handleListLeave = () => {
-    if (hoverTimerRef.current !== null) {
-      window.clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
     setHoveredId(null);
   };
 
@@ -271,9 +275,6 @@ export default function ProjectsPage() {
         {/* Editorial Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-8">
           <div>
-            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#242424] text-[#FCFCFA] text-[11px] font-medium tracking-[-0.01em] mb-4">
-              Selected Works · {loading ? "—" : visibleRepos.length}
-            </span>
             <h1 className="text-[clamp(2.8rem,6vw,4.8rem)] font-semibold tracking-[-0.045em] leading-[0.98] text-[#242424]">
               Projects<span className="text-[#5DC39B]">.</span>
             </h1>
@@ -443,6 +444,7 @@ export default function ProjectsPage() {
               return (
                 <div
                   key={repo.id}
+                  data-repo-id={repo.id}
                   onMouseEnter={() => handleRowEnter(repo.id)}
                   className="relative transition-opacity duration-200 will-change-[opacity]"
                   style={{ opacity: isDimmed ? 0.3 : 1 }}
