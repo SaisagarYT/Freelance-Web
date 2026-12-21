@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -15,6 +21,7 @@ import {
   Plus,
 } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { RisographCanvas, type RisoBlob } from "@/components/RisographCanvas";
 import {
   KoraRollText,
   KoraHeroStatement,
@@ -70,10 +77,103 @@ function DarkVisualStage({
 }
 
 const HERO_ROTATING_LINES = [
-  { prefix: "I build", highlight: "web products." },
-  { prefix: "I craft", highlight: "UI motion reels." },
-  { prefix: "I create", highlight: "3D simulations." },
-  { prefix: "I write on", highlight: "AI & engineering." },
+  "web products.",
+  "UI motion reels.",
+  "3D simulations.",
+  "AI & engineering.",
+];
+
+const HERO_TECH_STACK: { name: string; mark: React.ReactNode }[] = [
+  {
+    name: "React",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current stroke-[1.8]" aria-hidden="true">
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+        <ellipse cx="12" cy="12" rx="9" ry="3.8" />
+        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)" />
+        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)" />
+      </svg>
+    ),
+  },
+  {
+    name: "Next.js",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.9" />
+        <path d="M9 16V8l7.2 9.4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        <line x1="15" y1="8" x2="15" y2="12.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    name: "TypeScript",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" />
+        <text x="12" y="16" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#181C1A" fontFamily="system-ui, sans-serif">TS</text>
+      </svg>
+    ),
+  },
+  {
+    name: "Tailwind",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+        <path d="M12 6.5c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35.98 1 2.09 2.15 4.59 2.15 2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.31-.74-1.91-1.35C15.61 7.65 14.5 6.5 12 6.5zm-5 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35C8.39 17.35 9.5 18.5 12 18.5c2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.31-.74-1.91-1.35-.98-1-2.09-2.15-4.59-2.15z" />
+      </svg>
+    ),
+  },
+  {
+    name: "Motion",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+        <path d="M3 17L8 7h3l-5 10H3zm6 0l5-10h3l-5 10H9zm6 0l3-6h3l-3 6h-3z" />
+      </svg>
+    ),
+  },
+  {
+    name: "Python",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+        <circle cx="8" cy="12" r="4" />
+        <circle cx="15" cy="12" r="4" opacity="0.65" />
+      </svg>
+    ),
+  },
+  {
+    name: "Blender 3D",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current stroke-[1.9]" aria-hidden="true">
+        <polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" />
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+  {
+    name: "Three.js",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current stroke-[1.9]" strokeLinejoin="round" aria-hidden="true">
+        <polygon points="12,3.5 20.5,19 3.5,19" />
+        <polygon points="12,9.5 16.5,17 7.5,17" />
+      </svg>
+    ),
+  },
+  {
+    name: "Remotion",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+        <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z" />
+      </svg>
+    ),
+  },
+  {
+    name: "Node.js",
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current stroke-[1.9]" aria-hidden="true">
+        <path d="M12 3L4 7.5v9L12 21l8-4.5v-9L12 3z" />
+        <path d="M12 8v8M8.5 10l3.5-2 3.5 2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
 ];
 
 export default function Home() {
@@ -81,6 +181,61 @@ export default function Home() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [heroLineIdx, setHeroLineIdx] = useState(0);
   const { openInquiry } = useSiteModals();
+
+  // Multi-layer hero scroll parallax (depth-separated foreground drift)
+  const { scrollY } = useScroll();
+  const smoothScrollY = useSpring(scrollY, {
+    stiffness: 180,
+    damping: 28,
+    mass: 0.45,
+  });
+  const heroTextY = useTransform(smoothScrollY, [0, 560], [0, -92]);
+  const heroTextOpacity = useTransform(smoothScrollY, [0, 420], [1, 0.3]);
+  const heroCtaY = useTransform(smoothScrollY, [0, 560], [0, -56]);
+  const heroMarqueeY = useTransform(smoothScrollY, [0, 560], [0, -28]);
+  const heroMarqueeX = useTransform(smoothScrollY, [0, 560], [0, -52]);
+  const heroCardY = useTransform(smoothScrollY, [0, 560], [0, -74]);
+  const heroCardScale = useTransform(smoothScrollY, [0, 560], [1, 0.95]);
+
+  // Continuous scroll-linked choreography (matches KoraHeroStatement physics)
+  const pillarsRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: pillarsProgress } = useScroll({
+    target: pillarsRef,
+    offset: ["start end", "end start"],
+  });
+  const smoothPillars = useSpring(pillarsProgress, {
+    stiffness: 180,
+    damping: 28,
+    mass: 0.5,
+  });
+  const parallaxOdd = useTransform(smoothPillars, [0, 1], [28, -28]);
+  const parallaxEven = useTransform(smoothPillars, [0, 1], [-18, 28]);
+
+  const connectRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: connectProgress } = useScroll({
+    target: connectRef,
+    offset: ["start end", "center center"],
+  });
+  const smoothConnect = useSpring(connectProgress, {
+    stiffness: 170,
+    damping: 28,
+    mass: 0.5,
+  });
+  const connectScale = useTransform(smoothConnect, [0, 1], [0.94, 1]);
+  const connectY = useTransform(smoothConnect, [0, 1], [48, 0]);
+
+  const faqRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: faqProgress } = useScroll({
+    target: faqRef,
+    offset: ["start end", "end start"],
+  });
+  const smoothFaq = useSpring(faqProgress, {
+    stiffness: 170,
+    damping: 28,
+    mass: 0.5,
+  });
+  const faqLeftY = useTransform(smoothFaq, [0, 1], [24, -24]);
+  const faqRightY = useTransform(smoothFaq, [0, 1], [44, -14]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -97,30 +252,7 @@ export default function Home() {
       desc: "Production software built from scratch — from Next.js interfaces and Remotion rendering pipelines to Blender Python simulation tools.",
       chips: PROJECTS.map((p) => p.title),
       href: "/projects",
-      renderVisual: (
-        <DarkVisualStage label="01 · PROJECTS" badge={`${PROJECTS.length} Builds`}>
-          <div className="space-y-3">
-            {PROJECTS.map((project) => (
-              <div
-                key={project.title}
-                className="rounded-[20px] bg-white/[0.04] border border-white/[0.08] p-4 sm:p-5 flex items-center justify-between gap-4"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-[#5DC39B]">
-                    {project.category} · {project.year}
-                  </div>
-                  <div className="mt-1 text-[16px] sm:text-[18px] font-medium text-[#FCFCFA] truncate">
-                    {project.title}
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-white/[0.07] text-[11px] text-[#FCFCFA]/80 shrink-0">
-                  {project.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </DarkVisualStage>
-      ),
+      image: "/images/showcase/projects.jpg",
     },
     {
       num: "02",
@@ -129,38 +261,7 @@ export default function Home() {
       desc: "Visual storytelling across two focused channels: minimal design engineering breakdowns on @sagarsolves and 3D cutaway science explainers on @Telusu3D.",
       chips: ["@sagarsolves", "@Telusu3D", "60 FPS Reels", "3D Cutaways"],
       href: "/content",
-      renderVisual: (
-        <DarkVisualStage label="02 · CONTENT" badge="IG + YT">
-          <div className="grid grid-cols-1 gap-3">
-            {CONTENT_ITEMS.slice(0, 3).map((item) => (
-              <div
-                key={item.title}
-                className="rounded-[20px] bg-white/[0.04] border border-white/[0.08] p-4 sm:p-5 flex items-start justify-between gap-4"
-              >
-                <div className="min-w-0">
-                  <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.1em] text-[#5DC39B]">
-                    <Play className="w-3 h-3 fill-current" />
-                    <span>
-                      {item.platform} · {item.channel}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 text-[16px] sm:text-[18px] font-medium text-[#FCFCFA]">
-                    {item.title}
-                  </div>
-                  <p className="mt-1 text-xs text-[#FCFCFA]/60 line-clamp-2">
-                    {item.summary}
-                  </p>
-                </div>
-                {item.metric && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#5DC39B]/15 text-[#5DC39B] text-[11px] font-medium shrink-0">
-                    {item.metric}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </DarkVisualStage>
-      ),
+      image: "/images/showcase/content.jpg",
     },
     {
       num: "03",
@@ -169,31 +270,7 @@ export default function Home() {
       desc: "No-fluff essays and step-by-step guides published on Medium under @saisagarsylada covering real systems that actually ship.",
       chips: ["AI Workflows", "Design Engineering", "Automation", "Medium"],
       href: "/writing",
-      renderVisual: (
-        <DarkVisualStage label="03 · WRITING" badge={`${ARTICLES.length} Essays`}>
-          <div className="space-y-3">
-            {ARTICLES.map((article) => (
-              <div
-                key={article.title}
-                className="rounded-[20px] bg-white/[0.04] border border-white/[0.08] p-4 sm:p-5"
-              >
-                <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.1em] text-[#5DC39B]">
-                  <BookOpen className="w-3 h-3" />
-                  <span>
-                    {article.topic} · {article.readTime}
-                  </span>
-                </div>
-                <div className="mt-1.5 text-[16px] sm:text-[18px] font-medium text-[#FCFCFA]">
-                  {article.title}
-                </div>
-                <p className="mt-1 text-xs text-[#FCFCFA]/60 line-clamp-2">
-                  {article.excerpt}
-                </p>
-              </div>
-            ))}
-          </div>
-        </DarkVisualStage>
-      ),
+      image: "/images/showcase/writing.jpg",
     },
     {
       num: "04",
@@ -202,70 +279,44 @@ export default function Home() {
       desc: "A focused toolkit across frontend architecture, full-stack automation, and code-first visual production in Remotion and Blender.",
       chips: ["React / Next.js", "TypeScript", "Python & AI", "Blender 3D"],
       href: "/skills",
-      renderVisual: (
-        <DarkVisualStage label="04 · SKILLS" badge="3 Core Tracks">
-          <div className="space-y-4">
-            {SKILL_GROUPS.map((group, gi) => (
-              <div
-                key={group.group}
-                className="rounded-[20px] bg-white/[0.04] border border-white/[0.08] p-4 sm:p-5"
-              >
-                <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-[#5DC39B]">
-                  0{gi + 1} · {group.group}
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {group.items.slice(0, 6).map((skill) => (
-                    <span
-                      key={skill}
-                      className="px-2.5 py-1 rounded-full bg-white/[0.07] text-[11.5px] text-[#FCFCFA]/85"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </DarkVisualStage>
-      ),
+      image: "/images/showcase/skills.jpg",
     },
   ];
 
   const CONNECT_OPTIONS = {
     build: {
-      title: "Collaborate on a Product",
-      subtitle: "Frontend architecture, Next.js sites, motion polish & AI tooling.",
-      points: [
-        "High-contrast, matte-crafted React & Next.js interfaces",
-        "Smooth Framer Motion / GSAP choreography",
-        "AI workflow integration & clean developer handoff",
-        "Direct communication with Sagar from day one",
+      title: "Build a product together.",
+      subtitle: "Direct collaboration from rough idea to shipped Next.js app.",
+      rows: [
+        { label: "Focus", value: "Frontend UI, motion choreography, AI workflows" },
+        { label: "Best for", value: "Founders, launches, and custom web apps" },
       ],
+      tiles: null as null | { name: string; handle: string; href: string }[],
       ctaLabel: "Start a Project",
       action: () => openInquiry("Full SaaS Frontend"),
       href: null as string | null,
     },
     content: {
-      title: "Content & Sponsorships",
-      subtitle: "Partner on Instagram (@sagarsolves) or YouTube (@Telusu3D).",
-      points: [
-        "60 FPS UI explainer reels & carousel features",
-        "High-retention 3D science & tech Shorts on @Telusu3D",
-        "Honest tool breakdowns & workflow deep dives",
-        "Custom Medium article features (@saisagarsylada)",
+      title: "Sponsor or collaborate.",
+      subtitle: "Honest integrations across Instagram reels, YouTube 3D, and Medium.",
+      rows: [
+        { label: "Channels", value: "@sagarsolves (IG) · @Telusu3D (YT)" },
+        { label: "Formats", value: "UI reels, 3D Shorts, deep-dive articles" },
       ],
-      ctaLabel: "Pitch a Collaboration",
+      tiles: null as null | { name: string; handle: string; href: string }[],
+      ctaLabel: "Pitch a Collab",
       action: () => openInquiry("Motion & Interactive Polish"),
       href: null as string | null,
     },
     follow: {
-      title: "Follow & Learn Free",
-      subtitle: "Everything I publish across video, writing, and open source.",
-      points: [
-        "Instagram: @sagarsolves (UI & design systems)",
-        "YouTube: @Telusu3D (3D X-Ray simulations)",
-        "Medium: @saisagarsylada (AI & engineering essays)",
-        "GitHub: github.com/SaisagarYT (projects & code)",
+      title: "Follow the work.",
+      subtitle: "Everything I publish — free, updated regularly.",
+      rows: null as null | { label: string; value: string }[],
+      tiles: [
+        { name: "Instagram", handle: "@sagarsolves", href: BRAND.socials.instagram },
+        { name: "YouTube", handle: "@Telusu3D", href: BRAND.socials.youtube },
+        { name: "Medium", handle: "@saisagarsylada", href: BRAND.socials.medium },
+        { name: "GitHub", handle: "SaisagarYT", href: BRAND.socials.github },
       ],
       ctaLabel: "Open All Links",
       action: null as null | (() => void),
@@ -306,78 +357,134 @@ export default function Home() {
           <div className="w-full h-full max-w-[1400px] mx-auto flex flex-col justify-between pb-3 sm:pb-5">
             {/* Hero Main Content */}
             <div className="max-w-4xl my-auto">
-              <div className="min-h-[120px] sm:min-h-[168px] lg:min-h-[196px] flex items-center">
-                <AnimatePresence mode="wait">
-                  <motion.h1
-                    key={heroLineIdx}
-                    initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, y: -20, filter: "blur(6px)" }}
-                    transition={{ duration: 0.45, ease: KORA_EASE }}
-                    className="text-[clamp(2.8rem,6.6vw,5.6rem)] font-bold tracking-[-0.045em] leading-[1.03] text-[#FFFFFA] drop-shadow-[0_6px_30px_rgba(0,0,0,0.4)]"
-                  >
-                    {HERO_ROTATING_LINES[heroLineIdx].prefix}
-                    <br />
-                    <span className="text-[#5DC39B]">
-                      {HERO_ROTATING_LINES[heroLineIdx].highlight}
-                    </span>
-                  </motion.h1>
-                </AnimatePresence>
-              </div>
+              <motion.h1
+                style={{ y: heroTextY, opacity: heroTextOpacity }}
+                className="text-[clamp(2.8rem,6.6vw,5.6rem)] font-bold tracking-[-0.045em] leading-[1.03] text-[#FFFFFA] drop-shadow-[0_6px_30px_rgba(0,0,0,0.4)] will-change-[transform,opacity]"
+              >
+                <span className="block">I build</span>
+                <span className="relative block overflow-hidden leading-[1.12] pb-[0.06em]">
+                  {/* Invisible spacer locks width & height cleanly */}
+                  <span aria-hidden="true" className="block invisible">
+                    AI &amp; engineering.
+                  </span>
+                  <AnimatePresence initial={false}>
+                    <motion.span
+                      key={heroLineIdx}
+                      initial={{ y: "105%", opacity: 0.25, filter: "blur(6px)" }}
+                      animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }}
+                      exit={{ y: "-105%", opacity: 0.25, filter: "blur(6px)" }}
+                      transition={{ duration: 0.52, ease: KORA_EASE }}
+                      className="absolute left-0 top-0 block text-[#5DC39B] will-change-[transform,filter,opacity] whitespace-nowrap"
+                    >
+                      {HERO_ROTATING_LINES[heroLineIdx]}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+              </motion.h1>
 
               {/* Single Primary CTA */}
-              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <motion.div
+                style={{ y: heroCtaY }}
+                className="mt-7 flex flex-wrap items-center gap-3.5 will-change-transform"
+              >
                 <Link
                   href="/projects"
-                  className="group h-[52px] px-7 rounded-full bg-[#5DC39B] hover:bg-[#52b58e] matte-surface-mint text-[#242424] text-[15px] font-semibold inline-flex items-center gap-2.5 transition-all active:scale-95"
+                  className="group h-[56px] px-8 rounded-full bg-[#5DC39B] hover:bg-[#52b58e] border-[3px] border-[#FCFCFA] matte-surface-mint text-[#242424] text-[15px] font-semibold inline-flex items-center gap-2.5 transition-all active:scale-95 shadow-[0_12px_30px_rgba(0,0,0,0.22)]"
                 >
                   <KoraRollText>Explore Projects</KoraRollText>
                   <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
-              </div>
+              </motion.div>
             </div>
 
             {/* Bottom Hero Bar */}
-            <div className="pt-4 pb-2 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-              {/* Bottom Left: Channel Chips */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                {[
-                  { label: "Instagram · @sagarsolves", href: BRAND.socials.instagram },
-                  { label: "YouTube · @Telusu3D", href: BRAND.socials.youtube },
-                  { label: "Medium · @saisagarsylada", href: BRAND.socials.medium },
-                ].map((ch) => (
-                  <a
-                    key={ch.label}
-                    href={ch.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3.5 py-2 rounded-full bg-[#1C1F1D]/75 hover:bg-[#1C1F1D] backdrop-blur-md border border-white/15 text-[12px] font-medium text-[#FCFCFA]/90 transition-colors"
-                  >
-                    {ch.label}
-                  </a>
-                ))}
-              </div>
-
-              {/* Bottom Right: Clean White Featured Channel Card */}
-              <Link
-                href="/content"
-                className="group w-full sm:w-[310px] rounded-[24px] bg-[#FCFCFA] hover:bg-[#FFFFFA] border border-black/[0.08] matte-surface-light p-4 sm:p-5 flex items-center justify-between gap-4 shadow-[0_18px_40px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5"
+            <div className="pt-4 pb-2 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+              {/* Bottom Left: Soft Edge-Faded Popular Tech Stack Marquee */}
+              <motion.div
+                style={{ y: heroMarqueeY, x: heroMarqueeX }}
+                className="flex-1 min-w-0 max-w-[680px] overflow-hidden py-3 will-change-transform"
               >
-                <div className="min-w-0">
-                  <div className="text-[10.5px] font-mono font-medium uppercase tracking-[0.12em] text-[#1E7B5A]">
-                    Featured Channel
-                  </div>
-                  <div className="mt-1 text-[16px] font-semibold tracking-[-0.015em] text-[#242424] truncate">
-                    YouTube · @Telusu3D
-                  </div>
-                  <div className="text-xs text-[#616161] truncate">
-                    3D X-Ray physics simulations
+                <div
+                  className="w-full overflow-hidden"
+                  style={{
+                    maskImage:
+                      "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                  }}
+                >
+                  <div className="flex items-center w-max animate-tech-marquee">
+                    {[...HERO_TECH_STACK, ...HERO_TECH_STACK].map((tech, idx) => (
+                      <span
+                        key={`${tech.name}-${idx}`}
+                        className="inline-flex items-center gap-2.5 pr-11 text-[19px] sm:text-[22px] font-semibold tracking-[-0.03em] text-[#FFFFFA]/92 whitespace-nowrap select-none"
+                      >
+                        <span className="inline-flex items-center justify-center opacity-95">
+                          {tech.mark}
+                        </span>
+                        <span>{tech.name}</span>
+                      </span>
+                    ))}
                   </div>
                 </div>
-                <span className="w-11 h-11 rounded-full bg-[#5DC39B] text-[#242424] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
-                  <Play className="w-4 h-4 fill-current" />
-                </span>
+              </motion.div>
+
+              {/* Bottom Right: Kora Split Featured Channel Card */}
+              <motion.div
+                style={{ y: heroCardY, scale: heroCardScale }}
+                className="w-full sm:w-[430px] shrink-0 will-change-transform"
+              >
+              <Link
+                href="/content"
+                className="group w-full rounded-[26px] bg-[#F4F3EE] border border-black/[0.06] matte-surface-stone p-2 flex items-stretch gap-2 shadow-[0_20px_46px_rgba(0,0,0,0.24)] transition-all hover:-translate-y-0.5"
+              >
+                {/* Left Vertical Channel Image */}
+                <div className="relative w-[132px] sm:w-[144px] min-h-[156px] rounded-[18px] overflow-hidden shrink-0 bg-[#181B19]">
+                  <img
+                    src="/images/telusu3d_avatar.jpg"
+                    alt="Telusu3D Channel"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"
+                  />
+                  <div className="absolute inset-x-2 bottom-2.5 text-center">
+                    <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#FFFFFA] drop-shadow-sm">
+                      @Telusu3D
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Crisp White Detail Card */}
+                <div className="flex-1 min-w-0 rounded-[18px] bg-[#FFFFFA] border border-black/[0.04] matte-surface-light flex flex-col justify-between overflow-hidden">
+                  <div className="p-4">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#242424] text-[#FCFCFA] text-[11px] font-medium tracking-[-0.01em]">
+                      Featured Channel
+                    </span>
+                    <p className="mt-2.5 text-[13.5px] leading-[1.45] text-[#242424]">
+                      Telugu 3D X-Ray simulations &amp; science explainers.
+                    </p>
+                  </div>
+
+                  <div className="border-t border-[#242424]/[0.07] px-4 py-3 flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[22px] font-semibold tracking-[-0.03em] leading-none text-[#242424] tabular-nums">
+                        13.6K
+                      </span>
+                      <span className="text-[11px] leading-[1.2] text-[#616161]">
+                        Top Short
+                        <br />
+                        views
+                      </span>
+                    </div>
+                    <span className="w-8 h-8 rounded-full bg-[#F4F3EE] group-hover:bg-[#5DC39B] text-[#242424] flex items-center justify-center shrink-0 transition-colors">
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </div>
               </Link>
+              </motion.div>
             </div>
           </div>
         }
@@ -386,49 +493,177 @@ export default function Home() {
       {/* ================================================================= */}
       {/* 3. QUICK OVERVIEW BAND — 4 BRAND PILLARS                          */}
       {/* ================================================================= */}
-      <section className="w-full py-20 sm:py-28 px-5 sm:px-8 lg:px-12 bg-[#FCFCFA]">
+      <section ref={pillarsRef} className="w-full py-20 sm:py-28 px-5 sm:px-8 lg:px-12 bg-[#FCFCFA]">
         <div className="max-w-[1400px] mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-12">
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F4F3EE] border border-[#242424]/[0.08] text-[11px] font-medium tracking-[0.14em] uppercase text-[#616161] mb-4">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#5DC39B]" />
-                Everything In One Place
-              </div>
-              <h2 className="text-[clamp(2rem,4vw,3.4rem)] font-medium tracking-[-0.035em] leading-[1.08] text-[#242424]">
-                A quick overview — with dedicated deep-dive pages.
-              </h2>
-            </div>
-            <p className="lg:col-span-5 text-[15px] sm:text-[16px] leading-[1.65] text-[#616161]">
-              Scroll through the full picture of what I build, film, and write. Click into any track to explore full details, live links, and curated work.
-            </p>
+          <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 pb-6">
+            <motion.h2
+              initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.55, ease: KORA_EASE }}
+              className="text-[clamp(2rem,3.6vw,3rem)] font-semibold tracking-[-0.035em] leading-[1.05] text-[#242424] will-change-[transform,opacity,filter]"
+            >
+              Inside sagarsolves.
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.5, delay: 0.1, ease: KORA_EASE }}
+              className="text-[14.5px] sm:text-[15.5px] leading-[1.55] text-[#616161] max-w-sm will-change-[transform,opacity]"
+            >
+              Pick a track to explore projects, reels, writing, or skills.
+            </motion.p>
+            <motion.span
+              aria-hidden="true"
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.7, delay: 0.12, ease: KORA_EASE }}
+              style={{ transformOrigin: "left center" }}
+              className="absolute inset-x-0 bottom-0 h-px bg-[#242424]/[0.08]"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { href: "/projects", label: "Projects", value: `${PROJECTS.length} Builds`, icon: Code2 },
-              { href: "/content", label: "Content", value: "IG & @Telusu3D", icon: Play },
-              { href: "/writing", label: "Writing", value: `${ARTICLES.length} Essays`, icon: BookOpen },
-              { href: "/skills", label: "Skills", value: `${SKILL_GROUPS.length} Tracks`, icon: Cpu },
-            ].map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <Link
-                  key={stat.href}
-                  href={stat.href}
-                  className="group rounded-[26px] bg-[#F4F3EE] hover:bg-[#EAE8E0]/80 border border-[#242424]/[0.07] matte-surface-stone p-6 flex items-center justify-between gap-4 transition-colors"
+            {(
+              [
+                {
+                  href: "/projects",
+                  title: "Projects",
+                  pill: `${PROJECTS.length} Builds`,
+                  stat: "04",
+                  statSub: "Shipped web & AI builds",
+                  seed: 101,
+                  baseColor: [28, 36, 48] as [number, number, number],
+                  blobs: [
+                    { x: 0.22, y: 0.22, radius: 1.02, color: [62, 102, 152] },
+                    { x: 0.85, y: 0.85, radius: 1.05, color: [52, 118, 104] },
+                    { x: 0.88, y: 0.14, radius: 0.65, color: [168, 186, 178] },
+                  ] as RisoBlob[],
+                },
+                {
+                  href: "/content",
+                  title: "Content",
+                  pill: "IG & @Telusu3D",
+                  stat: "13.6K",
+                  statSub: "Top Short views",
+                  seed: 202,
+                  baseColor: [58, 32, 28] as [number, number, number],
+                  blobs: [
+                    { x: 0.2, y: 0.24, radius: 0.96, color: [78, 116, 154] },
+                    { x: 0.78, y: 0.65, radius: 1.05, color: [168, 78, 58] },
+                    { x: 0.86, y: 0.96, radius: 0.72, color: [208, 148, 96] },
+                  ] as RisoBlob[],
+                },
+                {
+                  href: "/writing",
+                  title: "Writing",
+                  pill: "Medium",
+                  stat: "03",
+                  statSub: "Published essays",
+                  seed: 303,
+                  baseColor: [36, 38, 42] as [number, number, number],
+                  blobs: [
+                    { x: 0.22, y: 0.18, radius: 1.0, color: [68, 76, 84] },
+                    { x: 0.56, y: 0.58, radius: 1.0, color: [118, 98, 94] },
+                    { x: 0.56, y: 0.96, radius: 0.82, color: [192, 166, 134] },
+                  ] as RisoBlob[],
+                },
+                {
+                  href: "/skills",
+                  title: "Skills",
+                  pill: `${SKILL_GROUPS.length} Tracks`,
+                  stat: "20+",
+                  statSub: "Core tools & systems",
+                  seed: 404,
+                  baseColor: [28, 46, 38] as [number, number, number],
+                  blobs: [
+                    { x: 0.82, y: 0.14, radius: 0.78, color: [212, 210, 192] },
+                    { x: 0.45, y: 0.52, radius: 1.06, color: [93, 195, 155] },
+                    { x: 0.14, y: 0.9, radius: 0.92, color: [28, 38, 34] },
+                  ] as RisoBlob[],
+                },
+              ]
+            ).map((card, idx) => (
+              <motion.div
+                key={card.href}
+                style={{ y: idx % 2 === 0 ? parallaxOdd : parallaxEven }}
+                className="will-change-transform"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 30, scale: 0.96, filter: "blur(6px)" }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.62,
+                    delay: idx * 0.08,
+                    ease: KORA_EASE,
+                  }}
+                  whileHover={{
+                    y: -6,
+                    transition: { type: "spring", stiffness: 340, damping: 24 },
+                  }}
+                  className="will-change-[transform,opacity,filter]"
                 >
-                  <div>
-                    <div className="text-xs font-medium text-[#616161]">{stat.label}</div>
-                    <div className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#242424]">
-                      {stat.value}
+                  <Link
+                    href={card.href}
+                    className="group block rounded-[30px] bg-[#F4F3EE] border border-[#242424]/[0.07] matte-surface-stone p-2 shadow-[0_14px_34px_-12px_rgba(36,32,26,0.12)]"
+                  >
+                <div className="relative min-h-[380px] rounded-[22px] overflow-hidden p-6 flex flex-col justify-between">
+                  {/* Procedural Stippled Risograph Canvas (Zero External Images) */}
+                  <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105">
+                    <RisographCanvas
+                      baseColor={card.baseColor}
+                      blobs={card.blobs}
+                      seed={card.seed}
+                    />
+                  </div>
+
+                  {/* Subtle Readability Gradient + Tactile Die-Cut Rim */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-b from-black/18 via-transparent to-black/44 pointer-events-none"
+                  />
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      boxShadow:
+                        "inset 0 1px 0 rgba(255, 255, 250, 0.2), inset 0 -1px 0 rgba(20, 18, 15, 0.16)",
+                    }}
+                    className="absolute inset-0 rounded-[22px] pointer-events-none"
+                  />
+
+                  {/* Top Header */}
+                  <div className="relative z-10 flex items-start justify-between gap-3">
+                    <div className="flex flex-col items-start gap-2.5">
+                      <h3 className="text-[30px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-none text-[#FFFFFA]">
+                        {card.title}
+                      </h3>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full border border-white/60 bg-white/10 backdrop-blur-[2px] text-[11.5px] font-medium text-[#FFFFFA] tracking-[-0.01em]">
+                        {card.pill}
+                      </span>
+                    </div>
+
+                    <span className="w-8 h-8 rounded-full bg-white/15 group-hover:bg-[#FFFFFA] border border-white/30 text-[#FFFFFA] group-hover:text-[#242424] flex items-center justify-center shrink-0 transition-all duration-300">
+                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </div>
+
+                  {/* Bottom Metric (Clean, No Divider Clutter) */}
+                  <div className="relative z-10">
+                    <div className="text-[46px] font-semibold tracking-[-0.045em] leading-none text-[#FFFFFA] tabular-nums">
+                      {card.stat}
+                    </div>
+                    <div className="mt-2 text-[13.5px] font-medium text-[#FFFFFA]/88">
+                      {card.statSub}
                     </div>
                   </div>
-                  <span className="w-10 h-10 rounded-full bg-[#FCFCFA] group-hover:bg-[#5DC39B] border border-[#242424]/[0.08] text-[#242424] flex items-center justify-center transition-colors shrink-0">
-                    <Icon className="w-4 h-4" />
-                  </span>
-                </Link>
-              );
-            })}
+                </div>
+                  </Link>
+                </motion.div>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
@@ -438,6 +673,26 @@ export default function Home() {
       {/* ================================================================= */}
       <section id="overview" className="w-full py-10 sm:py-16 px-5 sm:px-8 lg:px-12 bg-[#FCFCFA]">
         <div className="max-w-[1400px] mx-auto space-y-8 sm:space-y-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
+            <motion.h2
+              initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.55, ease: KORA_EASE }}
+              className="text-[clamp(1.9rem,3.4vw,2.8rem)] font-semibold tracking-[-0.035em] leading-[1.08] text-[#242424]"
+            >
+              A closer look.
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: KORA_EASE }}
+              className="text-[14.5px] sm:text-[15.5px] text-[#616161] max-w-sm"
+            >
+              Scroll through each track — open any card for the full page.
+            </motion.p>
+          </div>
           {SHOWCASE_ITEMS.map((item, idx) => (
             <StickyShowcaseCard key={item.num} item={item} idx={idx} />
           ))}
@@ -447,26 +702,45 @@ export default function Home() {
       {/* ================================================================= */}
       {/* 5. DARK #242424 SIGNATURE BLOCK — WORK & CONNECT                  */}
       {/* ================================================================= */}
-      <section id="connect" className="w-full py-20 sm:py-24 px-4 sm:px-8 lg:px-12 bg-[#FCFCFA]">
-        <div className="max-w-[1400px] mx-auto rounded-[34px] sm:rounded-[42px] bg-[#242424] border border-white/[0.08] matte-surface-dark p-6 sm:p-12 lg:p-16 text-[#FCFCFA]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            {/* Left Selector */}
-            <div className="lg:col-span-5 space-y-6">
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5DC39B] mb-3">
-                  Connect
-                </div>
-                <h2 className="text-[30px] sm:text-[42px] font-normal tracking-[-0.03em] leading-[1.1]">
-                  Pick how you&apos;d like to work together.
-                </h2>
-              </div>
+      <section ref={connectRef} id="connect" className="w-full py-20 sm:py-24 px-4 sm:px-8 lg:px-12 bg-[#FCFCFA]">
+        <motion.div
+          style={{ scale: connectScale, y: connectY }}
+          className="relative max-w-[1400px] mx-auto rounded-[34px] sm:rounded-[42px] bg-[#1E211F] border border-white/[0.08] matte-surface-dark p-6 sm:p-12 lg:p-16 text-[#FCFCFA] overflow-hidden will-change-transform"
+        >
+          {/* Subtle Tactile Matte Grain + Soft Mint Corner Atmosphere */}
+          <div
+            aria-hidden="true"
+            style={{
+              background:
+                "radial-gradient(55% 60% at 88% 12%, rgba(93, 195, 155, 0.14) 0%, transparent 72%)",
+            }}
+            className="pointer-events-none absolute inset-0"
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: "var(--matte-grain-svg)",
+              backgroundRepeat: "repeat",
+              backgroundSize: "180px 180px",
+            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay"
+          />
 
-              <div className="flex flex-col gap-2.5">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
+            {/* Left Selector */}
+            <div className="lg:col-span-5 flex flex-col justify-between gap-8">
+              <h2 className="text-[32px] sm:text-[44px] font-semibold tracking-[-0.035em] leading-[1.06] text-[#FFFFFA]">
+                Work, sponsor,
+                <br />
+                or just follow along.
+              </h2>
+
+              <div className="flex flex-col gap-2">
                 {(
                   [
-                    { id: "build", label: "Collaborate on a Product" },
-                    { id: "content", label: "Content & Sponsorships" },
-                    { id: "follow", label: "Follow & Learn Free" },
+                    { id: "build", label: "Build a product" },
+                    { id: "content", label: "Sponsor or collab" },
+                    { id: "follow", label: "Follow the work" },
                   ] as const
                 ).map((tab) => {
                   const active = connectTab === tab.id;
@@ -475,10 +749,10 @@ export default function Home() {
                       key={tab.id}
                       type="button"
                       onClick={() => setConnectTab(tab.id)}
-                      className={`relative text-left px-5 py-4 rounded-[20px] text-[15px] font-medium transition-colors cursor-pointer ${
+                      className={`group relative text-left px-5 py-4 rounded-[20px] text-[15px] font-medium transition-colors cursor-pointer ${
                         active
                           ? "text-[#242424]"
-                          : "bg-white/[0.05] text-[#FCFCFA]/75 hover:text-[#FCFCFA]"
+                          : "bg-white/[0.04] hover:bg-white/[0.08] text-[#FCFCFA]/75 hover:text-[#FFFFFA]"
                       }`}
                     >
                       {active && (
@@ -490,7 +764,7 @@ export default function Home() {
                       )}
                       <span className="relative z-10 flex items-center justify-between">
                         {tab.label}
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </button>
                   );
@@ -498,36 +772,72 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right Detail */}
-            <div className="lg:col-span-7 rounded-[28px] bg-white/[0.05] border border-white/10 p-7 sm:p-10">
+            {/* Right Interactive Panel */}
+            <div className="lg:col-span-7 rounded-[28px] bg-white/[0.04] border border-white/[0.09] backdrop-blur-sm p-7 sm:p-10 flex flex-col justify-between min-h-[340px]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={connectTab}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.22, ease: KORA_EASE }}
-                  className="space-y-6"
+                  initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -12, filter: "blur(6px)" }}
+                  transition={{ duration: 0.28, ease: KORA_EASE }}
+                  className="flex-1 flex flex-col justify-between gap-8"
                 >
                   <div>
-                    <h3 className="text-[26px] sm:text-[32px] font-medium tracking-[-0.025em]">
+                    <h3 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em] leading-[1.1] text-[#FFFFFA]">
                       {activeConnect.title}
                     </h3>
-                    <p className="mt-2 text-[15px] text-[#FCFCFA]/70">
+                    <p className="mt-2.5 text-[15px] text-[#FCFCFA]/68 max-w-md">
                       {activeConnect.subtitle}
                     </p>
                   </div>
 
-                  <ul className="space-y-3 border-t border-white/10 pt-6">
-                    {activeConnect.points.map((point) => (
-                      <li key={point} className="flex items-start gap-3 text-[14.5px] text-[#FCFCFA]/85">
-                        <span className="mt-0.5 w-5 h-5 rounded-full bg-[#5DC39B]/20 text-[#5DC39B] flex items-center justify-center shrink-0">
-                          <Check className="w-3 h-3 stroke-[2.6]" />
-                        </span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {/* Scannable Rows OR Direct Clickable Channel Tiles */}
+                  {activeConnect.rows && (
+                    <div className="divide-y divide-white/10 border-y border-white/10">
+                      {activeConnect.rows.map((row) => (
+                        <div
+                          key={row.label}
+                          className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+                        >
+                          <span className="text-xs font-mono uppercase tracking-[0.12em] text-[#5DC39B]">
+                            {row.label}
+                          </span>
+                          <span className="text-[15px] text-[#FCFCFA]/90 sm:text-right">
+                            {row.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeConnect.tiles && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {activeConnect.tiles.map((tile, ti) => (
+                        <motion.a
+                          key={tile.name}
+                          href={tile.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.28, delay: ti * 0.05, ease: KORA_EASE }}
+                          whileHover={{ y: -3 }}
+                          className="group rounded-[20px] bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] px-5 py-4 flex items-center justify-between gap-3 transition-colors"
+                        >
+                          <div>
+                            <div className="text-[15px] font-medium text-[#FFFFFA]">
+                              {tile.name}
+                            </div>
+                            <div className="text-xs text-[#FCFCFA]/60">
+                              {tile.handle}
+                            </div>
+                          </div>
+                          <ArrowUpRight className="w-4 h-4 text-[#5DC39B] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </motion.a>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="pt-2">
                     {activeConnect.href ? (
@@ -553,57 +863,97 @@ export default function Home() {
               </AnimatePresence>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* ================================================================= */}
-      {/* 6. FAQ SECTION                                                    */}
+      {/* 6. FAQ SECTION — SPLIT EDITORIAL + PARALLAX                       */}
       {/* ================================================================= */}
-      <section className="w-full py-20 sm:py-28 px-5 sm:px-8 lg:px-12 bg-[#FCFCFA]">
-        <div className="max-w-[920px] mx-auto">
-          <h2 className="text-[30px] sm:text-[40px] font-medium tracking-[-0.03em] text-[#242424] text-center mb-10">
-            Quick Questions
-          </h2>
+      <section ref={faqRef} className="w-full py-20 sm:py-28 px-5 sm:px-8 lg:px-12 bg-[#FCFCFA]">
+        <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Left Sticky Title */}
+          <motion.div
+            style={{ y: faqLeftY }}
+            className="lg:col-span-5 lg:sticky lg:top-[120px] space-y-4 will-change-transform"
+          >
+            <motion.h2
+              initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.55, ease: KORA_EASE }}
+              className="text-[clamp(2rem,3.8vw,3.2rem)] font-semibold tracking-[-0.035em] leading-[1.06] text-[#242424]"
+            >
+              Quick questions.
+            </motion.h2>
+            <p className="text-[15px] leading-[1.6] text-[#616161] max-w-xs">
+              Short answers about my work, channels, and how to collaborate.
+            </p>
+            <button
+              type="button"
+              onClick={() => openInquiry("Full SaaS Frontend")}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#242424] underline decoration-[#242424]/25 hover:decoration-[#5DC39B] underline-offset-4 transition-colors cursor-pointer pt-1"
+            >
+              <span>Ask something else</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#5DC39B]" />
+            </button>
+          </motion.div>
 
-          <div className="space-y-3">
-            {FAQS.map((faq, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div
-                  key={faq.q}
-                  className="rounded-[24px] bg-[#F4F3EE] border border-[#242424]/[0.07] overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+          {/* Right Framed Accordion */}
+          <motion.div
+            style={{ y: faqRightY }}
+            className="lg:col-span-7 rounded-[32px] bg-[#F4F3EE] border border-[#242424]/[0.07] matte-surface-stone p-2 will-change-transform"
+          >
+            <div className="rounded-[24px] bg-[#FCFCFA] border border-[#242424]/[0.05] matte-surface-light divide-y divide-[#242424]/[0.08] overflow-hidden">
+              {FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <motion.div
+                    key={faq.q}
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.42, delay: idx * 0.05, ease: KORA_EASE }}
                   >
-                    <span className="text-[16px] sm:text-[17px] font-medium text-[#242424]">
-                      {faq.q}
-                    </span>
-                    <span className="w-8 h-8 rounded-full bg-[#FCFCFA] border border-[#242424]/[0.08] flex items-center justify-center shrink-0">
-                      {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                    </span>
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full px-6 sm:px-8 py-5 sm:py-6 flex items-center justify-between gap-5 text-left cursor-pointer group"
+                    >
+                      <span className="text-[16px] sm:text-[17.5px] font-medium tracking-[-0.015em] text-[#242424] group-hover:text-[#1E7B5A] transition-colors">
+                        {faq.q}
+                      </span>
+                      <motion.span
+                        animate={{ rotate: isOpen ? 45 : 0 }}
                         transition={{ duration: 0.22, ease: KORA_EASE }}
-                        className="overflow-hidden"
+                        className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                          isOpen
+                            ? "bg-[#242424] border-[#242424] text-[#FCFCFA]"
+                            : "bg-[#F4F3EE] border-[#242424]/[0.08] text-[#242424]"
+                        }`}
                       >
-                        <p className="px-6 pb-5 text-[14.5px] leading-[1.65] text-[#616161]">
-                          {faq.a}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-          </div>
+                        <Plus className="w-4 h-4" />
+                      </motion.span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.24, ease: KORA_EASE }}
+                          className="overflow-hidden"
+                        >
+                          <p className="px-6 sm:px-8 pb-6 text-[14.5px] leading-[1.65] text-[#616161] max-w-xl">
+                            {faq.a}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.div>
         </div>
       </section>
 

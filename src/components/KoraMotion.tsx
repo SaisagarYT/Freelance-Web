@@ -490,16 +490,37 @@ export function StickyShowcaseCard({
           </Link>
         </div>
 
-        {/* Right Column: Full-Height 30px Rounded Visual Stage */}
-        <div className="lg:col-span-6 rounded-[30px] overflow-hidden min-h-[480px] lg:min-h-[606px] h-full group">
+        {/* Right Column: Full-Height 30px Rounded Visual Stage (Matte Printed Finish) */}
+        <div className="relative lg:col-span-6 rounded-[30px] overflow-hidden min-h-[480px] lg:min-h-[606px] h-full group bg-[#EAE8E1]">
           {visual ? (
             visual
           ) : item.image ? (
-            <img
-              src={item.image}
-              alt={item.title}
-              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
-            />
+            <>
+              <img
+                src={item.image}
+                alt={item.title}
+                className="w-full h-full object-cover contrast-[0.93] saturate-[0.86] brightness-[1.02] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+              />
+              {/* Subtle tactile matte paper-grain finish */}
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage: "var(--matte-grain-svg)",
+                  backgroundRepeat: "repeat",
+                  backgroundSize: "170px 170px",
+                }}
+                className="absolute inset-0 opacity-[0.22] mix-blend-overlay pointer-events-none"
+              />
+              {/* Soft matte highlight lift + inner print rim */}
+              <div
+                aria-hidden="true"
+                style={{
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,250,0.22), inset 0 -1px 0 rgba(24,22,18,0.14)",
+                }}
+                className="absolute inset-0 rounded-[30px] bg-[#F4F3EE]/[0.05] pointer-events-none"
+              />
+            </>
           ) : null}
         </div>
       </div>

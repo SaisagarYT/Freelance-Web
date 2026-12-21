@@ -1,45 +1,202 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { usePathname } from "next/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
-const KORA_EASE = [0.22, 1, 0.36, 1] as const;
+const EASE_CLOSE = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const EASE_OPEN = (t: number) => 1 - Math.pow(1 - t, 3);
 
+/**
+ * Silky 60 FPS Kora-style inverse Mint (#5DC39B) circular iris page transition.
+ *
+ * Uses a single lightweight HTML5 <canvas> with destination-out arc clipping
+ * (zero huge box-shadow buffers, zero live backdrop-blur repaints).
+ *
+ * Flow:
+ * 1. Intercepts internal navigation clicks while still on the OLD page.
+ * 2. Closes the Mint iris inward around top-center (50%, 0%) to solid #5DC39B.
+ * 3. Navigates cleanly during the solid Mint frame (zero white flash).
+ * 4. Opens the Mint iris back outward from top-center to reveal the NEW page.
+ */
 export function PageTransitionOverlay() {
   const pathname = usePathname();
-  const [prevPath, setPrevPath] = useState(pathname);
-  const [pulseId, setPulseId] = useState<number | null>(null);
+  const router = useRouter();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const isAnimatingRef = useRef(false);
+  const waitingForRouteRef = useRef(false);
+  const targetPathRef = useRef<string | null>(null);
+  const [visible, setVisible] = useState(false);
 
-  if (pathname !== prevPath) {
-    setPrevPath(pathname);
-    setPulseId((prev) => (prev ?? 0) + 1);
-  }
+  const stopRaf = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  };
 
+  const drawIris = useCallback((radiusRatio: number, veilAlpha: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const maxR = Math.hypot(w * 0.55, h * 1.08);
+    const r = Math.max(0, radiusRatio * maxR);
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Optional soft dark veil inside the closing window (no GPU backdrop-blur stall)
+    if (veilAlpha > 0.005) {
+      ctx.fillStyle = `rgba(24, 28, 26, ${veilAlpha * 0.22})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Solid Mint (#5DC39B) cover with crisp circular window punched at top-center (50%, 0%)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    if (r > 0.5) {
+      // Counter-clockwise arc creates an inverse cutout hole (even-odd / nonzero)
+      ctx.arc(w * 0.5, 0, r, 0, Math.PI * 2, true);
+    }
+    ctx.fillStyle = "#5DC39B";
+    ctx.fill("evenodd");
+    ctx.restore();
+  }, []);
+
+  const sizeCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    // Cap DPR at 1.5 for ultra-fast consistent 60 FPS on high-DPI displays
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+  }, []);
+
+  const animateOpen = useCallback(() => {
+    sizeCanvas();
+    const duration = 420;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = EASE_OPEN(t);
+      drawIris(eased, 0);
+
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        setVisible(false);
+        isAnimatingRef.current = false;
+        waitingForRouteRef.current = false;
+        targetPathRef.current = null;
+        rafRef.current = null;
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  }, [drawIris, sizeCanvas]);
+
+  const startClose = useCallback(
+    (href: string) => {
+      if (isAnimatingRef.current) return;
+      isAnimatingRef.current = true;
+      waitingForRouteRef.current = true;
+      targetPathRef.current = href;
+      setVisible(true);
+
+      // Next frame ensures canvas is mounted before sizing/drawing
+      requestAnimationFrame(() => {
+        sizeCanvas();
+        const duration = 340;
+        const start = performance.now();
+
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = EASE_CLOSE(t);
+          drawIris(1 - eased, eased);
+
+          if (t < 1) {
+            rafRef.current = requestAnimationFrame(tick);
+          } else {
+            // Solid Mint frame locked -> push new route cleanly
+            drawIris(0, 0);
+            rafRef.current = null;
+            router.push(href);
+
+            // Safety fallback if route finishes immediately or matches
+            window.setTimeout(() => {
+              if (waitingForRouteRef.current) {
+                waitingForRouteRef.current = false;
+                animateOpen();
+              }
+            }, 260);
+          }
+        };
+
+        rafRef.current = requestAnimationFrame(tick);
+      });
+    },
+    [animateOpen, drawIris, router, sizeCanvas]
+  );
+
+  // Trigger open sweep once the new pathname has actually mounted
   useEffect(() => {
-    if (pulseId === null) return;
-    const timer = setTimeout(() => setPulseId(null), 480);
-    return () => clearTimeout(timer);
-  }, [pulseId]);
+    if (!waitingForRouteRef.current) return;
+    if (targetPathRef.current && pathname !== targetPathRef.current && pathname !== "/") {
+      // Still continue smoothly after short settle
+    }
+    const timer = window.setTimeout(() => {
+      if (waitingForRouteRef.current) {
+        waitingForRouteRef.current = false;
+        animateOpen();
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [pathname, animateOpen]);
+
+  // Intercept internal link clicks to close over the OLD page first
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest("a");
+      if (!anchor) return;
+
+      const hrefAttr = anchor.getAttribute("href");
+      if (!hrefAttr || !hrefAttr.startsWith("/") || hrefAttr.startsWith("//")) return;
+      if (anchor.getAttribute("target") === "_blank") return;
+      if (hrefAttr === pathname || hrefAttr.startsWith("#")) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      startClose(hrefAttr);
+    };
+
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("resize", sizeCanvas);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("resize", sizeCanvas);
+      stopRaf();
+    };
+  }, [pathname, sizeCanvas, startClose]);
+
+  if (!visible) return null;
 
   return (
-    <AnimatePresence>
-      {pulseId !== null && (
-        <div
-          key={`${pathname}-${pulseId}`}
-          aria-hidden="true"
-          className="fixed inset-0 z-[45] pointer-events-none flex items-center justify-center overflow-hidden"
-        >
-          {/* Pure GPU transform + opacity expanding Mint halo (0 CPU repaints) */}
-          <motion.div
-            initial={{ scale: 0.12, opacity: 0.45 }}
-            animate={{ scale: 2.2, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.42, ease: KORA_EASE }}
-            className="w-[90vmax] h-[90vmax] rounded-full bg-[#5DC39B]/25 will-change-[transform,opacity]"
-          />
-        </div>
-      )}
-    </AnimatePresence>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 z-[60] w-screen h-screen pointer-events-none"
+    />
   );
 }

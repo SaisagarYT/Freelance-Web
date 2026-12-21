@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { KoraRollText } from "@/components/KoraMotion";
 import { useSiteModals } from "@/components/SiteModalsProvider";
 import { BRAND } from "@/data/brand";
@@ -21,10 +21,60 @@ const FOOTER_NAV = [
 
 export const Footer: React.FC = () => {
   const { openInquiry } = useSiteModals();
+  const footerRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: footerRef,
+    offset: ["start end", "end end"],
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 26,
+    mass: 0.5,
+  });
+
+  // Expanding Kora Mint dome arch sweeping UP OVER the section above
+  const domeScale = useTransform(smoothProgress, [0, 0.72], [0.22, 1.9]);
+  const domeY = useTransform(smoothProgress, [0, 0.72], ["42%", "-8%"]);
+  const sideFillOpacity = useTransform(smoothProgress, [0.35, 0.78], [0, 1]);
+
+  // Big footer rectangle expanding from slightly smaller -> full width with side padding
+  const cardScale = useTransform(smoothProgress, [0.1, 0.78], [0.88, 1]);
+  const cardY = useTransform(smoothProgress, [0.1, 0.78], [40, 0]);
+
+  // Giant capitalized brand wordmark scaling smoothly from small -> full-width huge
+  const wordmarkScale = useTransform(smoothProgress, [0.25, 1], [0.38, 1.0]);
+  const wordmarkY = useTransform(smoothProgress, [0.25, 1], ["40%", "0%"]);
+  const wordmarkOpacity = useTransform(smoothProgress, [0.25, 0.65], [0.18, 1]);
 
   return (
-    <footer id="contact" className="w-full bg-[#5DC39B] pt-5 px-4 sm:px-6 pb-0 overflow-hidden">
-      <div className="max-w-[1400px] mx-auto bg-[#FCFCFA] border border-black/[0.05] matte-surface-light rounded-t-[30px] px-6 sm:px-12 lg:px-16 pt-12 sm:pt-16 pb-0">
+    <footer
+      ref={footerRef}
+      id="contact"
+      className="relative z-20 w-full bg-transparent pt-28 sm:pt-40 px-3 sm:px-6 pb-0 overflow-x-clip"
+    >
+      {/* Solid Mint Side/Bottom Fill that locks in full edge-to-edge #5DC39B behind footer */}
+      <motion.div
+        aria-hidden="true"
+        style={{ opacity: sideFillOpacity }}
+        className="pointer-events-none absolute inset-0 bg-[#5DC39B] z-0"
+      />
+
+      {/* Expanding Mint Green Dome — rises UP ABOVE footer to sweep over the section above */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 top-[-260px] sm:top-[-360px] flex items-center justify-center overflow-hidden z-0"
+      >
+        <motion.div
+          style={{ scale: domeScale, y: domeY, transformOrigin: "50% 50%" }}
+          className="w-[180vw] h-[180vw] max-w-[3000px] max-h-[3000px] shrink-0 rounded-full bg-[#5DC39B] will-change-transform"
+        />
+      </div>
+
+      {/* Expanding Footer Rectangle Card (Small -> Full Width with Side Padding) */}
+      <motion.div
+        style={{ scale: cardScale, y: cardY, transformOrigin: "50% 100%" }}
+        className="relative z-10 w-full max-w-[1440px] mx-auto bg-[#F5F5E9] border border-black/[0.05] matte-surface-stone rounded-t-[34px] px-6 sm:px-12 lg:px-16 pt-12 sm:pt-16 pb-0 shadow-[0_-18px_60px_rgba(0,0,0,0.06)] will-change-transform"
+      >
         {/* Top Row */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -104,18 +154,22 @@ export const Footer: React.FC = () => {
                   target="_blank"
                   rel="noreferrer"
                   aria-label="YouTube @Telusu3D"
-                  className="text-xs font-semibold hover:text-[#1E7B5A] transition-colors"
+                  className="hover:text-[#1E7B5A] transition-colors"
                 >
-                  YT
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z" />
+                  </svg>
                 </a>
                 <a
                   href={BRAND.socials.medium}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Medium"
-                  className="text-xs font-semibold hover:text-[#1E7B5A] transition-colors"
+                  className="hover:text-[#1E7B5A] transition-colors"
                 >
-                  Medium
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12Zm7.42 0c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42ZM24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75C23.47 6.25 24 8.83 24 12Z" />
+                  </svg>
                 </a>
                 <a
                   href={BRAND.socials.github}
@@ -170,19 +224,22 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Oversized Mint Wordmark */}
-        <div className="w-full overflow-hidden select-none pt-4 -mb-3 sm:-mb-6">
+        {/* Bottom Oversized Capitalized Mint Wordmark — Small to Edge-to-Edge Huge */}
+        <div className="w-full overflow-hidden select-none pt-10 sm:pt-14 pb-0 -mb-1 sm:-mb-2 flex justify-center">
           <motion.div
-            initial={{ opacity: 0, y: "45%" }}
-            whileInView={{ opacity: 1, y: "0%" }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.8, ease: KORA_EASE }}
-            className="text-[13.5vw] sm:text-[12.5vw] font-semibold tracking-[-0.05em] leading-[0.82] text-center text-[#5DC39B] pointer-events-none will-change-transform whitespace-nowrap"
+            style={{
+              scale: wordmarkScale,
+              y: wordmarkY,
+              opacity: wordmarkOpacity,
+              transformOrigin: "50% 100%",
+              fontFamily: "var(--font-manrope), 'Inter', system-ui, sans-serif",
+            }}
+            className="text-[13.4vw] sm:text-[12.6vw] font-extrabold uppercase tracking-[-0.065em] leading-[0.78] text-center text-[#5DC39B] pointer-events-none will-change-[transform,opacity] whitespace-nowrap"
           >
-            sagarsolves
+            SAGARSOLVES
           </motion.div>
         </div>
-      </div>
+      </motion.div>
     </footer>
   );
 };
