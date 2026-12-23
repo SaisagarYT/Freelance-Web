@@ -421,12 +421,6 @@ function ContentPageInner() {
                 className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover object-top border border-black/10 shrink-0"
               />
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[#1E7B5A]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#5DC39B] animate-pulse" />
-                  {isYT
-                    ? `YouTube · Live Feed (${videos.length})`
-                    : "Instagram · Reels & Carousels"}
-                </div>
                 <h1 className="text-[clamp(2rem,4.4vw,3.4rem)] font-semibold tracking-[-0.04em] leading-[1.02] text-[#242424]">
                   {isYT ? YOUTUBE_CONFIG.handle : BRAND.handle}
                   <span className="text-[#5DC39B]">.</span>
@@ -497,18 +491,11 @@ function ContentPageInner() {
                         {item.label}
                       </div>
                       <div
-                        className={`text-[30px] sm:text-[38px] font-semibold tracking-[-0.04em] leading-none tabular-nums inline-flex items-center gap-2.5 ${
+                        className={`text-[30px] sm:text-[38px] font-semibold tracking-[-0.04em] leading-none tabular-nums ${
                           item.accent ? "text-[#1E7B5A]" : "text-[#242424]"
                         }`}
                       >
-                        {item.accent && (
-                          <span
-                            className={`w-2.5 h-2.5 rounded-full bg-[#5DC39B] shrink-0 ${
-                              stats.isLive ? "animate-pulse" : ""
-                            }`}
-                          />
-                        )}
-                        <span>{item.value}</span>
+                        {item.value}
                       </div>
                       <div className="text-xs text-[#616161]">{item.hint}</div>
                     </motion.div>

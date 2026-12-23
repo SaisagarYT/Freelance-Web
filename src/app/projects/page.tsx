@@ -6,6 +6,7 @@ import { ArrowUpRight, GitFork, RefreshCw, Star } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { GithubIcon } from "@/components/Icons";
 import { RisographCanvas, type RisoBlob } from "@/components/RisographCanvas";
+import { useLiveData } from "@/components/LiveDataProvider";
 import { GITHUB_PROJECTS_CONFIG } from "@/data/brand";
 
 const KORA_EASE = [0.22, 1, 0.36, 1] as const;
@@ -106,6 +107,7 @@ function extractReadmeImageUrl(
 }
 
 export default function ProjectsPage() {
+  const { githubRepos, githubLoading } = useLiveData();
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [thumbnails, setThumbnails] = useState<Record<string, string | null>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -164,75 +166,56 @@ export default function ProjectsPage() {
   };
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadRepos() {
+    if (githubLoading) {
       setLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(
-          `https://api.github.com/users/${GITHUB_PROJECTS_CONFIG.username}/repos?per_page=100&sort=updated`
-        );
-        if (!res.ok) throw new Error(`GitHub API returned ${res.status}`);
-        const data: GitHubRepo[] = await res.json();
-        if (cancelled) return;
-
-        const clean = data
-          .filter((r) => !r.fork && !r.archived)
-          .sort((a, b) => {
-            const aFeat = GITHUB_PROJECTS_CONFIG.featuredRepos.indexOf(a.name);
-            const bFeat = GITHUB_PROJECTS_CONFIG.featuredRepos.indexOf(b.name);
-            if (aFeat !== -1 && bFeat !== -1) return aFeat - bFeat;
-            if (aFeat !== -1) return -1;
-            if (bFeat !== -1) return 1;
-            return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-          });
-
-        setRepos(clean);
-        setLoading(false);
-
-        const targets = clean.filter(
-          (r) =>
-            GITHUB_PROJECTS_CONFIG.featuredRepos.includes(r.name) &&
-            !GITHUB_PROJECTS_CONFIG.overrides[r.name]?.image
-        );
-
-        await Promise.allSettled(
-          targets.map(async (repo) => {
-            try {
-              const branch = repo.default_branch || "main";
-              const r = await fetch(
-                `https://raw.githubusercontent.com/${GITHUB_PROJECTS_CONFIG.username}/${repo.name}/${branch}/README.md`
-              );
-              if (!r.ok) return;
-              const md = await r.text();
-              const imgUrl = extractReadmeImageUrl(
-                md,
-                GITHUB_PROJECTS_CONFIG.username,
-                repo.name,
-                branch
-              );
-              if (!cancelled && imgUrl) {
-                setThumbnails((prev) => ({ ...prev, [repo.name]: imgUrl }));
-              }
-            } catch {
-              // Silent fallback to procedural risograph canvas
-            }
-          })
-        );
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not load GitHub repositories.");
-          setLoading(false);
-        }
-      }
+      return;
     }
 
-    loadRepos();
+    if (githubRepos.length === 0) {
+      setLoading(false);
+      setError("Could not load GitHub repositories.");
+      return;
+    }
+
+    let cancelled = false;
+    setError(null);
+    setRepos(githubRepos);
+    setLoading(false);
+
+    const targets = githubRepos.filter(
+      (r) =>
+        GITHUB_PROJECTS_CONFIG.featuredRepos.includes(r.name) &&
+        !GITHUB_PROJECTS_CONFIG.overrides[r.name]?.image
+    );
+
+    Promise.allSettled(
+      targets.map(async (repo) => {
+        try {
+          const branch = repo.default_branch || "main";
+          const r = await fetch(
+            `https://raw.githubusercontent.com/${GITHUB_PROJECTS_CONFIG.username}/${repo.name}/${branch}/README.md`
+          );
+          if (!r.ok) return;
+          const md = await r.text();
+          const imgUrl = extractReadmeImageUrl(
+            md,
+            GITHUB_PROJECTS_CONFIG.username,
+            repo.name,
+            branch
+          );
+          if (!cancelled && imgUrl) {
+            setThumbnails((prev) => ({ ...prev, [repo.name]: imgUrl }));
+          }
+        } catch {
+          // Silent fallback to procedural risograph canvas
+        }
+      })
+    );
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [githubRepos, githubLoading]);
 
   const scopedRepos = useMemo(() => {
     if (scope === "featured") {

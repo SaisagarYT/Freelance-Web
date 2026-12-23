@@ -26,7 +26,13 @@ export function PageTransitionOverlay() {
   const isAnimatingRef = useRef(false);
   const waitingForRouteRef = useRef(false);
   const targetPathRef = useRef<string | null>(null);
+  const safetyTimerRef = useRef<number | null>(null);
+  const pathnameRef = useRef(pathname);
   const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
 
   const stopRaf = () => {
     if (rafRef.current !== null) {
@@ -34,6 +40,31 @@ export function PageTransitionOverlay() {
       rafRef.current = null;
     }
   };
+
+  const resetTransition = useCallback(() => {
+    stopRaf();
+    if (safetyTimerRef.current !== null) {
+      window.clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setVisible(false);
+    isAnimatingRef.current = false;
+    waitingForRouteRef.current = false;
+    targetPathRef.current = null;
+  }, []);
+
+  // Only cancel RAF on actual component unmount (never on pathname change)
+  useEffect(() => {
+    return () => {
+      stopRaf();
+      if (safetyTimerRef.current !== null) {
+        window.clearTimeout(safetyTimerRef.current);
+      }
+    };
+  }, []);
 
   const drawIris = useCallback((radiusRatio: number, veilAlpha: number) => {
     const canvas = canvasRef.current;
@@ -77,6 +108,7 @@ export function PageTransitionOverlay() {
   }, []);
 
   const animateOpen = useCallback(() => {
+    stopRaf();
     sizeCanvas();
     const duration = 420;
     const start = performance.now();
@@ -89,19 +121,12 @@ export function PageTransitionOverlay() {
       if (t < 1) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
-        if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-        setVisible(false);
-        isAnimatingRef.current = false;
-        waitingForRouteRef.current = false;
-        targetPathRef.current = null;
-        rafRef.current = null;
+        resetTransition();
       }
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [drawIris, sizeCanvas]);
+  }, [drawIris, resetTransition, sizeCanvas]);
 
   const startClose = useCallback(
     (href: string) => {
@@ -110,6 +135,14 @@ export function PageTransitionOverlay() {
       waitingForRouteRef.current = true;
       targetPathRef.current = href;
       setVisible(true);
+
+      // Hard safety guard: never let the overlay stay stuck blocking navigation
+      if (safetyTimerRef.current !== null) {
+        window.clearTimeout(safetyTimerRef.current);
+      }
+      safetyTimerRef.current = window.setTimeout(() => {
+        resetTransition();
+      }, 1800);
 
       // Next frame ensures canvas is mounted before sizing/drawing
       requestAnimationFrame(() => {
@@ -130,20 +163,20 @@ export function PageTransitionOverlay() {
             rafRef.current = null;
             router.push(href);
 
-            // Safety fallback if route finishes immediately or matches
+            // Safety fallback if route finishes immediately or only query changed
             window.setTimeout(() => {
               if (waitingForRouteRef.current) {
                 waitingForRouteRef.current = false;
                 animateOpen();
               }
-            }, 260);
+            }, 220);
           }
         };
 
         rafRef.current = requestAnimationFrame(tick);
       });
     },
-    [animateOpen, drawIris, router, sizeCanvas]
+    [animateOpen, drawIris, resetTransition, router, sizeCanvas]
   );
 
   // Trigger open sweep once the new pathname has actually mounted
@@ -162,6 +195,7 @@ export function PageTransitionOverlay() {
   }, [pathname, animateOpen]);
 
   // Intercept internal link clicks to close over the OLD page first
+  // Uses pathnameRef so this listener never tears down mid-transition
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -174,7 +208,10 @@ export function PageTransitionOverlay() {
       const hrefAttr = anchor.getAttribute("href");
       if (!hrefAttr || !hrefAttr.startsWith("/") || hrefAttr.startsWith("//")) return;
       if (anchor.getAttribute("target") === "_blank") return;
-      if (hrefAttr === pathname || hrefAttr.startsWith("#")) return;
+      if (hrefAttr.startsWith("#")) return;
+
+      const currentFull = `${pathnameRef.current}${window.location.search}`;
+      if (hrefAttr === currentFull) return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -186,9 +223,8 @@ export function PageTransitionOverlay() {
     return () => {
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("resize", sizeCanvas);
-      stopRaf();
     };
-  }, [pathname, sizeCanvas, startClose]);
+  }, [sizeCanvas, startClose]);
 
   if (!visible) return null;
 

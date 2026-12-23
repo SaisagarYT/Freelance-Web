@@ -109,6 +109,7 @@ export const Navbar = () => {
                     <Link
                       href={link.href}
                       onFocus={() => setHoveredLink("Content")}
+                      onClick={() => setHoveredLink(null)}
                       className={`group relative px-4 py-2 rounded-full text-[15px] tracking-[-0.01em] transition-colors duration-200 whitespace-nowrap inline-flex items-center gap-1.5 ${
                         isHovered
                           ? "text-[#FFFFFA] font-medium"
@@ -190,6 +191,7 @@ export const Navbar = () => {
                   onMouseEnter={() => setHoveredLink(link.name)}
                   onFocus={() => setHoveredLink(link.name)}
                   onBlur={() => setHoveredLink(null)}
+                  onClick={() => setHoveredLink(null)}
                   className={`group relative px-4 py-2 rounded-full text-[15px] tracking-[-0.01em] transition-colors duration-200 whitespace-nowrap ${
                     isHovered
                       ? "text-[#FFFFFA] font-medium"

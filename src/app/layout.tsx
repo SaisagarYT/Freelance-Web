@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { PageTransitionOverlay } from "@/components/PageTransitionOverlay";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { SiteModalsProvider } from "@/components/SiteModalsProvider";
+import { LiveDataProvider } from "@/components/LiveDataProvider";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -72,11 +73,13 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#FCFCFA] text-[#242424] antialiased font-sans selection:bg-[#5DC39B] selection:text-[#242424]">
         <div aria-hidden="true" className="matte-grain-overlay" />
         <SiteModalsProvider>
-          <SmoothScroll>
-            <Navbar />
-            <PageTransitionOverlay />
-            {children}
-          </SmoothScroll>
+          <LiveDataProvider>
+            <SmoothScroll>
+              <Navbar />
+              <PageTransitionOverlay />
+              {children}
+            </SmoothScroll>
+          </LiveDataProvider>
         </SiteModalsProvider>
       </body>
     </html>

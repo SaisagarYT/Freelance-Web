@@ -234,9 +234,6 @@ export default function SkillsPage() {
               className="relative z-10 lg:col-span-7 p-7 sm:p-11 lg:p-14 flex flex-col justify-between gap-12 will-change-transform"
             >
               <div className="space-y-4">
-                <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#616161]">
-                  Sagar Sailada · Capabilities
-                </div>
                 <h1 className="text-[clamp(4.2rem,9.6vw,8.4rem)] font-semibold tracking-[-0.058em] leading-[0.86] text-[#242424]">
                   Skills<span className="text-[#5DC39B]">.</span>
                 </h1>

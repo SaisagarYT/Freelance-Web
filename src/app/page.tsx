@@ -29,6 +29,7 @@ import {
   type ShowcaseItem,
 } from "@/components/KoraMotion";
 import { useSiteModals } from "@/components/SiteModalsProvider";
+import { useLiveData } from "@/components/LiveDataProvider";
 import {
   ARTICLES,
   BRAND,
@@ -180,7 +181,10 @@ export default function Home() {
   const [connectTab, setConnectTab] = useState<"build" | "content" | "follow">("build");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [heroLineIdx, setHeroLineIdx] = useState(0);
+  const { ytStats, ytLoading, githubRepos, githubLoading, mediumCount } = useLiveData();
   const { openInquiry } = useSiteModals();
+
+  const totalSkillsCount = SKILL_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
 
   // Multi-layer hero scroll parallax (depth-separated foreground drift)
   const { scrollY } = useScroll();
@@ -468,16 +472,36 @@ export default function Home() {
                   </div>
 
                   <div className="border-t border-[#242424]/[0.07] px-4 py-3 flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-[22px] font-semibold tracking-[-0.03em] leading-none text-[#242424] tabular-nums">
-                        13.6K
-                      </span>
-                      <span className="text-[11px] leading-[1.2] text-[#616161]">
-                        Top Short
-                        <br />
-                        views
-                      </span>
-                    </div>
+                    {ytLoading ? (
+                      <div className="flex items-center gap-2.5 min-w-0 animate-pulse" aria-label="Loading channel stats">
+                        <span className="h-[22px] w-[58px] rounded-md bg-[#E8E6DE]" />
+                        <span className="flex flex-col gap-1.5">
+                          <span className="h-2.5 w-[56px] rounded-full bg-[#E8E6DE]" />
+                          <span className="h-2.5 w-[42px] rounded-full bg-[#EFEDE6]" />
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-[22px] font-semibold tracking-[-0.03em] leading-none text-[#242424] tabular-nums">
+                          {ytStats ? ytStats.views : "—"}
+                        </span>
+                        <span className="text-[11px] leading-[1.2] text-[#616161]">
+                          {ytStats ? (
+                            <>
+                              Total views
+                              <br />
+                              {ytStats.subs} subs
+                            </>
+                          ) : (
+                            <>
+                              Channel
+                              <br />
+                              views
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    )}
                     <span className="w-8 h-8 rounded-full bg-[#F4F3EE] group-hover:bg-[#5DC39B] text-[#242424] flex items-center justify-center shrink-0 transition-colors">
                       <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
@@ -531,9 +555,12 @@ export default function Home() {
                 {
                   href: "/projects",
                   title: "Projects",
-                  pill: `${PROJECTS.length} Builds`,
-                  stat: "04",
-                  statSub: "Shipped web & AI builds",
+                  pill: githubLoading
+                    ? "GitHub"
+                    : `${githubRepos.length || PROJECTS.length} Repos`,
+                  stat: githubRepos.length > 0 ? String(githubRepos.length).padStart(2, "0") : "—",
+                  statLoading: githubLoading,
+                  statSub: "Public GitHub repositories",
                   seed: 101,
                   baseColor: [28, 36, 48] as [number, number, number],
                   blobs: [
@@ -546,8 +573,11 @@ export default function Home() {
                   href: "/content",
                   title: "Content",
                   pill: "IG & @Telusu3D",
-                  stat: "13.6K",
-                  statSub: "Top Short views",
+                  stat: ytStats ? ytStats.views : "—",
+                  statLoading: ytLoading,
+                  statSub: ytStats
+                    ? `Total views · ${ytStats.subs} subs`
+                    : "YouTube channel views",
                   seed: 202,
                   baseColor: [58, 32, 28] as [number, number, number],
                   blobs: [
@@ -560,7 +590,8 @@ export default function Home() {
                   href: "/writing",
                   title: "Writing",
                   pill: "Medium",
-                  stat: "03",
+                  stat: String(mediumCount).padStart(2, "0"),
+                  statLoading: false,
                   statSub: "Published essays",
                   seed: 303,
                   baseColor: [36, 38, 42] as [number, number, number],
@@ -574,7 +605,8 @@ export default function Home() {
                   href: "/skills",
                   title: "Skills",
                   pill: `${SKILL_GROUPS.length} Tracks`,
-                  stat: "20+",
+                  stat: `${totalSkillsCount}+`,
+                  statLoading: false,
                   statSub: "Core tools & systems",
                   seed: 404,
                   baseColor: [28, 46, 38] as [number, number, number],
@@ -652,12 +684,21 @@ export default function Home() {
 
                   {/* Bottom Metric (Clean, No Divider Clutter) */}
                   <div className="relative z-10">
-                    <div className="text-[46px] font-semibold tracking-[-0.045em] leading-none text-[#FFFFFA] tabular-nums">
-                      {card.stat}
-                    </div>
-                    <div className="mt-2 text-[13.5px] font-medium text-[#FFFFFA]/88">
-                      {card.statSub}
-                    </div>
+                    {card.statLoading ? (
+                      <div className="space-y-2.5 animate-pulse" aria-label={`Loading ${card.title} metric`}>
+                        <span className="block h-[42px] w-[108px] rounded-xl bg-white/25" />
+                        <span className="block h-3 w-[140px] rounded-full bg-white/20" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-[46px] font-semibold tracking-[-0.045em] leading-none text-[#FFFFFA] tabular-nums">
+                          {card.stat}
+                        </div>
+                        <div className="mt-2 text-[13.5px] font-medium text-[#FFFFFA]/88">
+                          {card.statSub}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
                   </Link>
